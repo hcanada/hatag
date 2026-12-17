@@ -1,0 +1,57 @@
+# Hatag
+
+A community platform where people give away things for free. Others ask to receive them, and the giver chooses who gets each one.
+
+## People
+
+**Owner**:
+The user who posted an Item. They remain its Owner after it is handed over.
+_Avoid_: giver, poster, donor, seller
+
+**Claimant**:
+A user who has submitted a Claim for someone else's Item.
+_Avoid_: claimer, requester, receiver
+
+## Items
+
+**Item**:
+Something an Owner is giving away for free.
+_Avoid_: listing, post, product
+
+**Available**:
+An Item that is open to new Claims.
+
+**Reserved**:
+An Item in a Reservation: the Owner has approved one Claim and the hand-over has not happened yet.
+
+**Claimed**:
+An Item that has been handed over to its Claimant. This is final.
+_Avoid_: using "claimed" to mean "someone has submitted a Claim"
+
+**Deleted**:
+An Item its Owner has removed. It is hidden and accepts no Claims. An Owner can delete an Item in any state.
+_Avoid_: removed, archived
+
+**Reservation**:
+The period after an Owner approves one Claim, while the Owner and that Claimant arrange the pickup or meetup outside the platform. It ends when the Item is Claimed or the Reservation is cancelled.
+_Avoid_: booking, hold
+
+## Claims
+
+**Claim**:
+A Claimant's request to receive one specific Item.
+_Avoid_: request, claim request
+
+**Pending**:
+A Claim waiting for the Owner's decision.
+
+**Approved**:
+The one Claim the Owner chose for an Item. Approving it starts the Reservation.
+
+**Rejected**:
+A Pending Claim that was not chosen: the Owner turned it down, approved a different Claim, or deleted the Item.
+_Avoid_: using it for a Claim whose Reservation was cancelled
+
+**Cancelled**:
+An Approved Claim whose Reservation ended without the Item being handed over, either because the Owner cancelled it (for example, the Claimant did not show up) or because the Owner deleted the Item.
+_Avoid_: rejected
