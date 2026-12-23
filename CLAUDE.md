@@ -59,7 +59,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Server Components** fetch data. **Client Components** handle interaction. Do not mix these.
 - Data fetching uses `createClient()` from `lib/supabase/server.ts` — never import the client helper in server code.
 - Mutations go through **Route Handlers** (`app/api/`), not Server Actions.
-- Route handlers validate auth via `supabase.auth.getUser()` and check ownership before mutating.
+- Route handlers validate auth via `supabase.auth.getUser()` and check ownership before mutating, except for status changes: there the SQL function is the ownership check (ADR 0001).
 - URL search params drive filtering (server-side query building, not client-side filtering).
 - Soft deletes: items use `deleted_at` column. Queries must filter with `.is("deleted_at", null)`.
 
@@ -69,7 +69,10 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Types:** Shared interfaces live in `components/types/`. Do not duplicate type definitions.
 - **UI components:** shadcn/ui lives in `components/ui/`. Add new ones via CLI, don't write from scratch.
 - **Error responses:** Use `{ error: "message" }` format with appropriate HTTP status codes.
-- **File uploads:** UUID-based naming (`randomUUID().ext`), validated for type (jpeg/png/webp) and size (10MB max, 5 files max). Storage bucket: `items`.
+- **File uploads:** Storage bucket `items`, path `<user id>/<uuid>.<ext>`, with the extension taken from the MIME type. Types jpeg/png/webp, 10MB max per file. An Item has 1–5 images, counting kept and new ones. On edit the client sends only the images it keeps; the server checks they belong to the Item and removes the rest. The `images` column stores public URLs, and only the image storage module converts between URLs and paths. Removing an Item's images after it is deleted is best effort.
+- **Item form rules:** One shared module validates Item text fields. The upload form, the edit form and both route handlers use it; the server never trusts the form's own check.
+- **Categories:** A fixed list, shared by the Item form and the browse filter, stored as short codes so labels can change: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
+- **Item location:** Province → city → barangay, picked from official place data (PSGC) kept in this repo, never from a live API. Store the place codes as well as the names, because 114 city and town names are not unique. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
 - **Date formatting:** Use `lib/date.ts` helpers (`getDateFromNow`, `formatMonthYear`), not raw Date methods.
 - **Toasts:** Use sonner (`toast.success()`, `toast.error()`).
 
@@ -107,20 +110,31 @@ Rules (intended behaviour):
 
 - Item: Available → Reserved (Owner approves a Claim) → Claimed (handed over). Claimed is final.
 - Reserved → Available when the Owner cancels the Reservation.
-- Claim: Pending → Approved or Rejected. Approved → Cancelled if the Reservation ends without a hand-over.
+- Claim: Pending → Approved or Rejected. Approved → Completed when the Item is Claimed, or → Cancelled if the Reservation ends without a hand-over.
 - Approving a Claim rejects every other Pending Claim on that Item.
-- After a cancelled Reservation, Claimants who were Rejected stay Rejected and may send a new Claim.
-- Owners may edit an Item while it is Available or Reserved, but not once it is Claimed.
+- Anyone except the Owner may send a Claim on an Available Item, unless they already have a Pending Claim on it. Earlier Rejected or Cancelled Claims on the Item do not block a new one.
+- After a cancelled Reservation, Rejected Claims stay Rejected.
+- Owners may edit an Item only while it is Available.
+- Status changes go only through SQL functions, never direct table writes (see `docs/adr/0001-status-changes-only-through-sql-functions.md`).
 - Owners may delete an Item in any state. Pending Claims become Rejected and an Approved Claim becomes Cancelled.
 - Claimants cannot withdraw a Claim (not supported yet).
+- A Deleted Item is a 404 for everyone, including its Owner.
 
 Where the code does not follow these rules yet (deferred; do not change the rules to match the code):
 
-- There is no `cancelled` Claim status. Cancelling a Reservation, or deleting a Reserved Item, records `rejected`.
+- There is no `cancelled` or `completed` Claim status. Cancelling a Reservation, or deleting a Reserved Item, records `rejected`. A hand-over leaves the Claim `approved`.
+- Status changes are still direct table writes in the route handlers. RLS lets Owners write `items.status`, `claimed_by` and `deleted_at` directly, and lets them update Claim status directly.
 - `mark_claim_cancel_request` does not check the Item's status, so the API can revert a Claimed Item to Available.
 - `/api/claims` accepts Claims on Reserved and Claimed Items. The insert RLS policy on `claims` only checks `auth.uid() = user_id`.
-- `edit-item` allows editing a Claimed Item. Only the UI hides the button.
-- The Storage insert policy is `with check (true)`, which bypasses the API's file checks.
+- `edit-item` allows editing Reserved and Claimed Items. Only the UI hides the button.
+- The Storage insert policy is `with check (true)`, which bypasses the API's file checks. The bucket has no size or type limits.
+- Uploads go to the bucket root as `<uuid>.<ext>`, with the extension taken from the file name.
+- `edit-item` trusts the kept and removed image lists the client sends, and counts only new files against the 5-image limit. Only the client requires at least one image.
+- Deleting an Item leaves its images in Storage.
+- The upload and edit forms each hold their own copy of the field rules, and the route handlers do not validate text fields at all.
+- Category, city and barangay are free text in the Item form, and no place codes are stored. The browse filter uses placeholder lists (US cities), so most Items cannot be found through it.
+- The Item page shows a "removed" message for a Deleted Item instead of a 404. It loads `claims(*)` and relies on RLS to limit the rows to the viewer.
+- The database has no length or category checks on Item fields, so a direct Supabase write can skip the shared form rules. This is accepted: it only affects the Owner's own Item.
 
 ## Protected Routes
 
