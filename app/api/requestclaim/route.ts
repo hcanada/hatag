@@ -1,11 +1,10 @@
+import { userRoute } from "@/lib/api/user-route";
 import {
   approveClaim,
   cancelReservation,
   markItemClaimed,
   rejectClaim,
 } from "@/lib/claims/claims";
-import { createClient } from "@/lib/supabase/server";
-import { NextResponse } from "next/server";
 
 const actions = new Map([
   ["approved", approveClaim],
@@ -14,28 +13,13 @@ const actions = new Map([
   ["cancel", cancelReservation],
 ]);
 
-export async function POST(req: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: "Please log in" }, { status: 401 });
-  }
-
+export const POST = userRoute(async ({ req, supabase }) => {
   const { id, action } = await req.json();
   const change = actions.get(action);
-  if (!change) {
-    return NextResponse.json({ error: "Unknown action" }, { status: 400 });
-  }
+  if (!change) return { ok: false, status: 400, error: "Unknown action" };
 
   const result = await change(supabase, id);
-  if (!result.ok) {
-    return NextResponse.json(
-      { error: result.error },
-      { status: result.status },
-    );
-  }
-  return NextResponse.json({ message: "success", action });
-}
+  return result.ok
+    ? { ok: true, body: { message: "success", action } }
+    : result;
+});

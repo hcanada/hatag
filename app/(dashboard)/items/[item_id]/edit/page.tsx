@@ -1,43 +1,26 @@
 import EditItemForm from "@/components/items/edit-item";
+import { requireUser } from "@/lib/auth/get-user-server";
+import { loadEditableItem } from "@/lib/items/load-editable-item";
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
-
-type Item_id = {
-  item_id: string;
-};
 
 export default async function EditItem({
   params,
 }: {
-  params: Promise<Item_id>;
+  params: Promise<{ item_id: string }>;
 }) {
   const { item_id } = await params;
-  const itemId = parseInt(item_id);
-  if (isNaN(itemId) || itemId <= 0) {
-    notFound();
-  }
-  const supabase = await createClient();
+  const user = await requireUser();
+  const result = await loadEditableItem(
+    await createClient(),
+    user.id,
+    item_id,
+  );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/login");
-  }
-
-  const { data, error } = await supabase
-    .from("items")
-    .select("*")
-    .eq("id", item_id)
-    .single();
-
-  if (error) {
-    redirect(`/`);
-  }
-
-  if (data.user_id !== user.id) {
+  if (!result.ok) {
+    if (result.status === 400 || result.status === 404) notFound();
+    // Someone else's Item, or no longer Available: show it instead.
     redirect(`/items/${item_id}`);
   }
-  return <EditItemForm item={data} />;
+  return <EditItemForm item={result.item} />;
 }

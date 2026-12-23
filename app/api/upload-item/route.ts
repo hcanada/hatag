@@ -1,17 +1,7 @@
+import { userRoute } from "@/lib/api/user-route";
 import { saveItemImages } from "@/lib/items/item-images";
-import { createClient } from "@/lib/supabase/server";
-import { NextResponse } from "next/server";
 
-export async function POST(req: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: "Please log in" }, { status: 401 });
-  }
-
+export const POST = userRoute(async ({ req, supabase, user }) => {
   const formData = await req.formData();
   const title = formData.get("title") as string;
   const description = formData.get("description") as string;
@@ -38,12 +28,5 @@ export async function POST(req: Request) {
         .select("id")
         .single(),
   );
-
-  if (!result.ok) {
-    return NextResponse.json(
-      { error: result.error },
-      { status: result.status },
-    );
-  }
-  return NextResponse.json({ id: result.data?.id });
-}
+  return result.ok ? { ok: true, body: { id: result.data?.id } } : result;
+});
