@@ -35,7 +35,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  const protectedPaths = ["/upload", "/requests", "/my-claims", "/profile/edit"];
+  const protectedPaths = [
+    "/upload",
+    "/requests",
+    "/my-claims",
+    "/profile/edit",
+    "/settings",
+  ];
   const isChatRoute = /^\/messages(\/|$)/.test(request.nextUrl.pathname);
   const isEditRoute = request.nextUrl.pathname.match(/^\/items\/\d+\/edit$/);
 
@@ -66,6 +72,7 @@ export const config = {
     "/my-claims",
     "/messages/:path*",
     "/profile/edit",
+    "/settings",
     "/items/:id/edit",
     "/login",
     "/signup",

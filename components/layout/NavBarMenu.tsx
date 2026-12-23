@@ -13,6 +13,7 @@ import {
   HandHeart,
   Inbox,
   LogOut,
+  Settings,
   SunMoon,
   UserRoundPen,
 } from "lucide-react";
@@ -75,6 +76,11 @@ export default function NavBarMenu({
           <DropdownMenuItem asChild>
             <Link href="/requests">
               <Inbox /> Claims on my items
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/settings">
+              <Settings /> Settings
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem onClick={handleChangeTheme}>

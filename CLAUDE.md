@@ -31,6 +31,7 @@ app/
     my-claims/      # Claims the user sent
     messages/       # The list of Chats, and [username]/ for one Chat
     profile/        # Redirects to the own /u/ page; edit/ for the name and bio
+    settings/       # Email and "Change password"
     u/[username]/   # Public profile
   api/              # Route handlers (mutations; GET only for the two NavBar icons)
     upload-item/
@@ -52,6 +53,7 @@ components/
   claimrequest/     # Claim action buttons
   notifications/    # The bell in the NavBar
   profile/          # The form for the name and bio
+  settings/         # The form to change the password
   chats/            # The Chat itself, its menu, the Message button, the NavBar icon
   types/            # Shared TypeScript interfaces (Item, Profile, Claim, SearchParams)
 lib/
@@ -63,6 +65,7 @@ lib/
     call-function.ts # callFunction(): calls a SQL function and maps its HG4xx codes
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
+    password.ts          # changePassword(), and the rules for a new one
     safe-redirect.ts     # safeRedirect(): keeps ?redirect= after login on this site; authPath()
   chats/
     chats.ts        # Chats, Messages, Blocks and Reports
@@ -111,6 +114,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Browse:** The Browse page and the home page list only Available Items. Reserved and Claimed Items still open from a direct link and show on their Owner's profile.
 - **Link previews:** An Item page's metadata (`itemPreview`) shows its photo, title, place and description in other apps. Never add the Owner's name to it. Other pages use `app/opengraph-image.tsx`.
 - **Profiles:** Users can change only their name and bio; the database grants nothing else. Usernames are fixed, because profile and Chat links use them.
+- **Passwords:** They go from the browser straight to Supabase, never through a route handler or a log.
 - **Date formatting:** Use `lib/date.ts` helpers (`getDateFromNow`, `formatMonthYear`), not raw Date methods.
 - **Wording on screen:** Use the `GLOSSARY.md` terms: "claim" (not "request"), "reject" (not "decline"), "reservation". For people, say "neighbor", "owner" or "the person it was reserved for", not "claimant". Say "claimed" only for an Item that was handed over. Never promise an email or a phone alert: notifications show only in the app.
 - **Failed loads:** When a page's query fails, log the error and show `<LoadError />`. Never show the empty state.
@@ -185,7 +189,7 @@ Accepted limit:
 
 ## Protected Routes
 
-Middleware guards: `/upload`, `/requests`, `/my-claims`, `/messages`, `/profile/edit`, `/items/:id/edit`. Unauthenticated users are redirected to `/login?redirect=<path>`. Logged-in users are blocked from `/login` and `/signup`.
+Middleware guards: `/upload`, `/requests`, `/my-claims`, `/messages`, `/profile/edit`, `/settings`, `/items/:id/edit`. Unauthenticated users are redirected to `/login?redirect=<path>`. Logged-in users are blocked from `/login` and `/signup`.
 
 ## Agent skills
 
