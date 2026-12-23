@@ -12,6 +12,10 @@ _Avoid_: giver, poster, donor, seller
 A user who has submitted a Claim for someone else's Item.
 _Avoid_: claimer, requester, receiver
 
+**Deleted user**:
+Someone who deleted their account. The other person in each of their Chats still sees the Messages under this name, until those are deleted too.
+_Avoid_: former user, inactive user
+
 ## Items
 
 **Item**:

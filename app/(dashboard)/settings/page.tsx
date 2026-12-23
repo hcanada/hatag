@@ -1,5 +1,6 @@
 import Wrapper from "@/components/layout/Wrapper";
 import ChangePassword from "@/components/settings/change-password";
+import DeleteAccount from "@/components/settings/delete-account";
 import BackButton from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/get-user-server";
@@ -54,7 +55,7 @@ export default async function Settings() {
           >
             privacy policy
           </Link>{" "}
-          explains what we keep and how to delete your account. The{" "}
+          explains what we keep and for how long. The{" "}
           <Link
             href="/terms"
             className="text-primary underline underline-offset-4"
@@ -63,6 +64,16 @@ export default async function Settings() {
           </Link>{" "}
           are the rules for using Hatag.
         </p>
+      </section>
+
+      <section className="mt-12 space-y-5">
+        <div>
+          <h2 className="font-serif text-2xl">Delete account</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            This deletes your profile, items and claims for good.
+          </p>
+        </div>
+        <DeleteAccount email={user.email ?? ""} />
       </section>
     </Wrapper>
   );

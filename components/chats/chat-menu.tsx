@@ -76,11 +76,15 @@ export default function ChatMenu({
               <Flag /> Report
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem
-            onSelect={() => (isBlocked ? setBlocked(false) : setDialog("block"))}
-          >
-            <Ban /> {isBlocked ? "Unblock" : "Block"}
-          </DropdownMenuItem>
+          {!other.deleted_at && (
+            <DropdownMenuItem
+              onSelect={() =>
+                isBlocked ? setBlocked(false) : setDialog("block")
+              }
+            >
+              <Ban /> {isBlocked ? "Unblock" : "Block"}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -121,7 +125,11 @@ export default function ChatMenu({
         }
         description="This sends a copy of the last 20 messages in this chat to the people who run Hatag, so they can review them."
         reasons={PERSON_REASONS}
-        thanks="You can also block this person from the same menu."
+        thanks={
+          other.deleted_at
+            ? "Thank you for telling us."
+            : "You can also block this person from the same menu."
+        }
       />
     </>
   );

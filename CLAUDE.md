@@ -31,7 +31,7 @@ app/
     my-claims/      # Claims the user sent
     messages/       # The list of Chats, and [username]/ for one Chat
     profile/        # Redirects to the own /u/ page; edit/ for the name and bio
-    settings/       # Email and "Change password"
+    settings/       # Email, "Change password" and "Delete account"
     privacy/        # Privacy policy
     terms/          # Terms
     u/[username]/   # Public profile
@@ -46,6 +46,7 @@ app/
     blocks/
     reports/
     profile/
+    account/        # DELETE: the whole account
 components/
   ui/               # shadcn/ui primitives (do not edit manually — use `npx shadcn@latest add`)
   layout/           # NavBar, BottomBar (phones), Footer, Wrapper, usePageShown()
@@ -56,7 +57,7 @@ components/
   notifications/    # The bell in the NavBar
   profile/          # The form for the name and bio
   reports/          # The report form, and the button on the Item page
-  settings/         # The form to change the password
+  settings/         # The forms to change the password and delete the account
   legal/            # The frame of the privacy policy and the terms
   chats/            # The Chat itself, its menu, the Message button, the NavBar icon
   types/            # Shared TypeScript interfaces (Item, Profile, Claim, SearchParams)
@@ -70,7 +71,8 @@ lib/
     call-function.ts # callFunction(): calls a SQL function and maps its HG4xx codes
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
-    password.ts          # changePassword(), and the rules for a new one
+    password.ts          # changePassword(), checkCurrentPassword(), and the rules for a new one
+    delete-account.ts    # deleteAccount(): the photos, then the SQL function
     safe-redirect.ts     # safeRedirect(): keeps ?redirect= after login on this site; authPath()
   chats/
     chats.ts        # Chats, Messages and Blocks
@@ -173,7 +175,8 @@ Rules (intended behaviour):
 - Owners may edit an Item only while it is Available.
 - Status changes go only through SQL functions, never direct table writes (see `docs/adr/0001-status-changes-only-through-sql-functions.md`).
 - Owners may delete an Item in any state. Pending Claims become Rejected and an Approved Claim becomes Cancelled.
-- A Deleted Item is a 404 for everyone, including its Owner. Claimants still see its title in "My claims", through the SQL function `my_claims`, because RLS hides the Item from them.
+- Only the Owner and the Claimant may learn who an Item is reserved for or was given to. The Approved or Completed Claim is the only record of it. Never store it on `items`, which everyone can read.
+- A Deleted Item is a 404 for everyone, including its Owner. For 30 days, Claimants still see its title in "My claims", through the SQL function `my_claims`, because RLS hides the Item from them.
 
 Notifications:
 
@@ -196,8 +199,15 @@ Reports:
 
 - They are about a person (from a Chat, with a copy of the last 20 Messages) or an Item (with a copy of it). A user can send 5 a day, and one per Item. Nobody is told who reported them.
 - A reported Item stays visible until someone reviews it.
-- They are read only in the Supabase dashboard, in the table `reports`. To take an Item down, run `select take_down_item(<item id>);` in the SQL editor there. It ends the open Claims and tells the Claimants and the Owner. No user of the app can call it. The photos stay in Storage, as evidence, until someone deletes them there.
+- They are read only in the Supabase dashboard, in the table `reports`. To take an Item down, run `select take_down_item(<item id>);` in the SQL editor there. It ends the open Claims and tells the Claimants and the Owner. No user of the app can call it. The photos stay in Storage, as evidence, until someone deletes them there or the Owner deletes their account.
 - A "Reports" page for this is planned before Hatag goes public. It should call the same function.
+
+Deleting data:
+
+- `delete_account` only deletes the row in `auth.users`. The trigger `handle_deleted_user` does the rest, also for an account deleted in the Supabase dashboard: it ends Reservations, tells the people involved, and deletes Items, Claims, notifications and Blocks. A new table with a user's data needs a line there and a test in `supabase/tests/delete_account.test.sql`.
+- A deleted account keeps an empty profile while the other person still has the Chat (ADR 0002). Such a profile has `deleted_at` set: it has no page, and nobody can message it.
+- SQL cannot delete files in Storage, so the app removes the photos first. An account deleted in the dashboard leaves its photos behind: delete the folder `<user id>` in the bucket `items` there.
+- `clean_up` runs every day at 3:00 in the Philippines (pg_cron). It deletes Messages after 6 months, empty Chats, and Items 30 days after they were Deleted, with their Claims. Reports have no time limit yet.
 
 Accepted limit:
 

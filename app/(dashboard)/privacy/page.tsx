@@ -93,7 +93,8 @@ export default function Privacy() {
           </li>
           <li>
             <strong>The owner of an item you claim:</strong> your name and your
-            claim.
+            claim. Nobody else can see who asked for an item or who got it,
+            except we who run Hatag.
           </li>
           <li>
             <strong>The person you chat with:</strong> the messages in that chat.
@@ -152,33 +153,43 @@ export default function Privacy() {
       <LegalSection title="How long we keep it">
         <ul>
           <li>
-            We keep your account, claims, messages and notifications until you ask
-            us to delete your account.
+            <strong>Messages:</strong> 6 months after they were sent.
           </li>
           <li>
-            When you delete an item, nobody can open it anymore and we remove its
-            photos. We keep its text, and people who claimed it still see its
-            title in their claims.
+            <strong>Items you delete:</strong> nobody can open them anymore, and
+            we remove their photos right away. The rest, with the claims on
+            them, goes 30 days later. Until then, people who claimed the item
+            still see its title.
           </li>
           <li>
-            We keep reports, with the copies inside them, for as long as we need
-            them to keep people safe, even after an account is deleted. We also
-            keep the photos of an item that we took down, as evidence.
+            <strong>Everything else in your account:</strong> until you delete
+            your account.
           </li>
           <li>
-            Our hosting companies keep their technical records for their own set
-            periods.
+            <strong>Reports:</strong> for as long as we need them to keep people
+            safe, with the copies inside them, even after an account is deleted.
+            We also keep the photos of an item that we took down, as evidence,
+            until its owner deletes their account.
+          </li>
+          <li>
+            <strong>Technical records:</strong> our hosting companies keep them
+            for their own set periods.
           </li>
         </ul>
       </LegalSection>
 
       <LegalSection title="Deleting your account">
         <p>
-          Write to <ContactEmail /> from the email address of your account, and we
-          will delete it as soon as we can. This removes your profile, items,
-          photos, claims and chats. Your chats also disappear for the people you
-          talked to. What we may keep is listed above, under “How long we keep
-          it”.
+          You can delete your account at any time in{" "}
+          <Link href="/settings">Settings</Link>. It happens right away and
+          cannot be undone. It removes your profile, items, photos, claims and
+          notifications.
+        </p>
+        <p>
+          People you chatted with keep the messages, under the name “Deleted
+          user”, until the messages are 6 months old. Reports stay too, as
+          explained above. If you cannot log in, write to <ContactEmail /> from
+          the email address of your account.
         </p>
       </LegalSection>
 
@@ -218,7 +229,7 @@ export default function Privacy() {
       <LegalSection title="Age">
         <p>
           Hatag is for people aged {MIN_AGE} and over. If you think a younger
-          person has an account, tell us and we will delete it.
+          person has an account, write to <ContactEmail /> and we will delete it.
         </p>
       </LegalSection>
 

@@ -3,30 +3,26 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { getItemView, loadItemView } from "./item-view";
 
-const item = (status: ItemStatus, claimed_by: string | null = null) => ({
+const item = (status: ItemStatus) => ({
   id: 7,
   user_id: "owner",
   status,
-  claimed_by,
 });
 
 describe("getItemView", () => {
   it.each([
     ["owner", item("available"), { pending: 2 }, { state: "owner-available", pendingClaims: 2 }],
-    ["owner", item("reserved", "ana"), {}, { state: "owner-reserved" }],
-    ["owner", item("claimed", "ana"), {}, { state: "owner-claimed" }],
+    ["owner", item("reserved"), {}, { state: "owner-reserved" }],
+    ["owner", item("claimed"), {}, { state: "owner-claimed" }],
     [null, item("available"), {}, { state: "anonymous" }],
-    [null, item("reserved", "ana"), {}, { state: "reserved-for-other" }],
-    [null, item("claimed", "ana"), {}, { state: "claimed-by-other" }],
-    // Without a recorded Claimant, a visitor must not count as that Claimant.
     [null, item("reserved"), {}, { state: "reserved-for-other" }],
+    [null, item("claimed"), {}, { state: "claimed-by-other" }],
     ["ana", item("available"), {}, { state: "can-claim" }],
     ["ana", item("available"), { ownId: 5 }, { state: "claim-pending", claimId: 5 }],
-    ["ana", item("reserved", "ana"), { ownId: 5 }, { state: "reserved-for-you", claimId: 5 }],
-    ["ana", item("reserved", "ana"), {}, { state: "reserved-for-you", claimId: null }],
-    ["ana", item("reserved", "ben"), {}, { state: "reserved-for-other" }],
-    ["ana", item("claimed", "ana"), {}, { state: "received" }],
-    ["ana", item("claimed", "ben"), {}, { state: "claimed-by-other" }],
+    ["ana", item("reserved"), { ownId: 5 }, { state: "reserved-for-you", claimId: 5 }],
+    ["ana", item("reserved"), {}, { state: "reserved-for-other" }],
+    ["ana", item("claimed"), { ownId: 5 }, { state: "received" }],
+    ["ana", item("claimed"), {}, { state: "claimed-by-other" }],
   ])("for %s, an Item %o with Claims %o", (viewer, viewed, claims, view) => {
     expect(getItemView(viewed, viewer, claims)).toEqual(view);
   });
@@ -70,18 +66,29 @@ describe("loadItemView", () => {
       { id: 1, item_id: 7, user_id: "ana", status: "withdrawn" },
       { id: 2, item_id: 7, user_id: "ana", status: "approved" },
     ]);
-    expect(await loadItemView(client, item("reserved", "ana"), "ana")).toEqual({
+    expect(await loadItemView(client, item("reserved"), "ana")).toEqual({
       state: "reserved-for-you",
       claimId: 2,
     });
   });
 
-  it("does not look at Claims when nobody could have an open one", async () => {
+  it.each([
+    ["ana", { state: "received" }],
+    ["ben", { state: "claimed-by-other" }],
+  ])("knows from the Completed Claim whether %s has it", async (viewer, view) => {
+    const { client } = fakeClaims([
+      { id: 1, item_id: 7, user_id: "ana", status: "completed" },
+      { id: 2, item_id: 7, user_id: "ben", status: "rejected" },
+    ]);
+    expect(await loadItemView(client, item("claimed"), viewer)).toEqual(view);
+  });
+
+  it("does not look at Claims for a visitor, or for the Owner once it is taken", async () => {
     const { client, from } = fakeClaims(claims);
     await loadItemView(client, item("available"), null);
-    await loadItemView(client, item("reserved", "ben"), "ana");
-    await loadItemView(client, item("reserved", "ana"), "owner");
-    await loadItemView(client, item("claimed", "ana"), "ana");
+    await loadItemView(client, item("reserved"), null);
+    await loadItemView(client, item("reserved"), "owner");
+    await loadItemView(client, item("claimed"), "owner");
     expect(from).not.toHaveBeenCalled();
   });
 });
