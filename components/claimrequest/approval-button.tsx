@@ -2,8 +2,9 @@
 import { useRouter } from "next/navigation";
 import { Button } from "../ui/button";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Claim } from "../types/item";
+import { send } from "@/lib/api/send";
 import {
   Dialog,
   DialogClose,
@@ -12,6 +13,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+const ACTIONS = {
+  approved: {
+    busy: "Approving...",
+    done: "Claim approved!",
+    description:
+      "The item is reserved. Other pending claims on it were rejected.",
+  },
+  rejected: {
+    busy: "Rejecting...",
+    done: "Claim rejected",
+    description: undefined,
+  },
+};
+
 interface ApproveRejectButtonProps {
   data: Claim;
 }
@@ -19,50 +34,33 @@ export default function ApproveRejectButton({
   data,
 }: ApproveRejectButtonProps) {
   const router = useRouter();
-  const [loading, setLoading] = useState("");
+  const [action, setAction] = useState<keyof typeof ACTIONS>("approved");
+  // Until the page shows the result.
+  const [isPending, startTransition] = useTransition();
   const [openApprove, setOpenApprove] = useState(false);
   const [openReject, setOpenReject] = useState(false);
 
-  const handleClick = async (action: string) => {
-    if (loading) return;
-    setLoading(action);
-    const res = await fetch("/api/requestclaim", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
+  const handleClick = (action: keyof typeof ACTIONS) => {
+    setAction(action);
+    startTransition(async () => {
+      const result = await send("POST", "/api/requestclaim", {
         id: data.id,
         action,
-      }),
-    });
-
-    if (res.ok) {
-      const result = await res.json();
-
-      if (result.action === "approved") {
-        toast.success("Claim approved!", {
-          description:
-            "The item is reserved. Other pending claims on it were rejected.",
-          duration: 5000,
-        });
-      } else if (result.action === "rejected") {
-        toast.error("Claim rejected", {
+      });
+      if (result.ok) {
+        toast.success(ACTIONS[action].done, {
+          description: ACTIONS[action].description,
           duration: 5000,
         });
       } else {
-        toast.warning("Something went wrong!", {
-          duration: 5000,
-        });
+        toast.error(result.error, { duration: 5000 });
       }
-      setLoading("");
-      router.refresh();
-    } else {
-      const result = await res.json();
-      toast.error(result.error, {
-        duration: 5000,
-      });
-      setLoading("");
-    }
+      startTransition(() => router.refresh());
+    });
   };
+
+  const label = (name: keyof typeof ACTIONS, text: string) =>
+    isPending && action === name ? ACTIONS[name].busy : text;
 
   return (
     <>
@@ -70,17 +68,17 @@ export default function ApproveRejectButton({
         <Button
           className="flex-1"
           onClick={() => setOpenApprove(true)}
-          disabled={!!loading}
+          disabled={isPending}
         >
-          {loading === "approved" ? "Loading..." : "Approve"}
+          {label("approved", "Approve")}
         </Button>
         <Button
           className="flex-1"
           onClick={() => setOpenReject(true)}
           variant="outline"
-          disabled={!!loading}
+          disabled={isPending}
         >
-          {loading === "rejected" ? "Loading..." : "Reject"}
+          {label("rejected", "Reject")}
         </Button>
       </div>
 
@@ -107,13 +105,13 @@ export default function ApproveRejectButton({
               <Button variant="outline">Cancel</Button>
             </DialogClose>
             <Button
-              disabled={!!loading}
+              disabled={isPending}
               onClick={() => {
                 setOpenApprove(false);
                 handleClick("approved");
               }}
             >
-              {loading === "approved" ? "Loading..." : "Approve"}
+              {label("approved", "Approve")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -138,13 +136,13 @@ export default function ApproveRejectButton({
             </DialogClose>
             <Button
               variant="destructive"
-              disabled={!!loading}
+              disabled={isPending}
               onClick={() => {
                 setOpenReject(false);
                 handleClick("rejected");
               }}
             >
-              {loading === "rejected" ? "Loading..." : "Reject"}
+              {label("rejected", "Reject")}
             </Button>
           </DialogFooter>
         </DialogContent>

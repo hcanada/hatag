@@ -1,5 +1,5 @@
 import Wrapper from "@/components/layout/Wrapper";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/layout/skeletons";
 
 export default function Loading() {
   return (

@@ -21,6 +21,8 @@ import { useTheme } from "next-themes";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { loginError } from "@/lib/auth/login-error";
+import { toast } from "sonner";
 
 export default function NavBarMenu({
   data,
@@ -40,8 +42,15 @@ export default function NavBarMenu({
   };
 
   const handleSignOut = async () => {
+    // The menu is closed by now, so the progress shows in the toast.
+    const id = toast.loading("Logging out...");
     const { error } = await supabase.auth.signOut();
-    if (error) return console.error("Error signing out:", error.message);
+    if (error) {
+      console.error("Error signing out:", error.message);
+      toast.error(loginError(error), { id, duration: 5000 });
+      return;
+    }
+    toast.success("You are logged out", { id });
     route.refresh();
   };
   return (

@@ -4,8 +4,10 @@ import "./globals.css";
 import BottomBar from "@/components/layout/bottom-bar";
 import Footer from "@/components/layout/footer";
 import NavBar from "@/components/layout/NavBar";
+import NavigationBar from "@/components/layout/navigation-bar";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { Suspense } from "react";
 
 const dmSerifDisplay = DM_Serif_Display({
   variable: "--font-dm-serif-display",
@@ -50,6 +52,9 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <div className="min-h-screen flex flex-col">
+            <Suspense>
+              <NavigationBar />
+            </Suspense>
             <NavBar />
             <main className="flex-1 h-full min-h-0">{children}</main>
             <Footer />

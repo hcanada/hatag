@@ -123,7 +123,7 @@ export function ItemsFilter() {
             size="sm"
             className="rounded-md h-9 px-5"
           >
-            {isPending ? "..." : "Apply"}
+            {isPending ? "Searching..." : "Apply"}
           </Button>
         </div>
       </div>
@@ -203,7 +203,7 @@ export function ItemsFilter() {
                 disabled={isPending}
                 className="flex-1 rounded-md h-11"
               >
-                {isPending ? "Applying..." : `Show results`}
+                {isPending ? "Searching..." : "Show results"}
               </Button>
             </SheetFooter>
           </SheetContent>

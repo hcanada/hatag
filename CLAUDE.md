@@ -49,7 +49,7 @@ app/
     account/        # DELETE: the whole account
 components/
   ui/               # shadcn/ui primitives (do not edit manually — use `npx shadcn@latest add`)
-  layout/           # NavBar, BottomBar (phones), Footer, Wrapper, usePageShown()
+  layout/           # NavBar, BottomBar (phones), Footer, Wrapper, NavigationBar, skeletons, usePageShown()
   items/            # Item-related components
   places/           # Location picker and filter
   auth/             # Auth forms
@@ -68,9 +68,11 @@ lib/
   api/
     user-route.ts   # userRoute(): wrapper for every route handler; parseId()
     ids.ts          # isUserId(), isId() for IDs in a request body
+    send.ts         # Browser only: send() a change to a route handler
     call-function.ts # callFunction(): calls a SQL function and maps its HG4xx codes
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
+    login-error.ts       # loginError(): words a Supabase login error
     password.ts          # changePassword(), checkCurrentPassword(), and the rules for a new one
     delete-account.ts    # deleteAccount(): the photos, then the SQL function
     safe-redirect.ts     # safeRedirect(): keeps ?redirect= after login on this site; authPath()
@@ -130,6 +132,8 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Date formatting:** Use `lib/date.ts` helpers (`getDateFromNow`, `formatMonthYear`), not raw Date methods.
 - **Wording on screen:** Use the `GLOSSARY.md` terms: "claim" (not "request"), "reject" (not "decline"), "reservation". For people, say "neighbor", "owner" or "the person it was reserved for", not "claimant". Say "claimed" only for an Item that was handed over. Never promise an email or a phone alert: notifications show only in the app.
 - **Failed loads:** When a page's query fails, log the error and show `<LoadError />`. Never show the empty state.
+- **Waiting:** Every click must show at once that it worked. `NavigationBar` does that for links, so use `<Link>` rather than `router.push` in an `onClick`. A page that loads data needs a `loading.tsx` made from `components/layout/skeletons.tsx`. A button that changes something calls `send()` (`lib/api/send.ts`), which never throws, inside `startTransition`, with `router.refresh()` or `router.push()` in a nested `startTransition`. Then `isPending` lasts until the result is on screen: disable the button and say what it does ("Approving...", not "Loading...").
+- **Crashes:** `app/error.tsx` replaces a page that throws. Failed queries still use `<LoadError />`.
 - **Toasts:** Use sonner (`toast.success()`, `toast.error()`).
 
 ## Supabase
@@ -144,7 +148,7 @@ middleware.ts       # Auth guards + /@username rewrite
 
 - **Dev:** `Hatag dev` (`wvzctetqhvqohlxkhpxv`) — used by `.env.local` and the Supabase MCP server. Test data only.
 - **Prod:** `hatag prod` (`tmzbzipuwhhlavchjuhn`) — used only by the deployed app. Keys live in the host's env vars.
-- Both projects are in `ap-southeast-1` (Singapore).
+- Both projects are in `ap-southeast-1` (Singapore). `vercel.json` runs the app in Singapore too (`sin1`): Vercel's default is Washington, and each query would cross the Pacific.
 - Never point the MCP server or `.env.local` at prod.
 
 ### Schema changes (migrations)

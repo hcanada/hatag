@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { ImageIcon, LoaderCircle, X } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { readError } from "@/lib/read-error";
+import { send } from "@/lib/api/send";
 import React, { useState } from "react";
 import { toast } from "sonner";
 import { findImageError, IMAGE_TYPES } from "@/lib/items/item-images";
@@ -102,19 +102,20 @@ export default function Upload() {
       formData.append("images", file);
     });
 
-    const res = await fetch("/api/upload-item", {
-      method: "POST",
-      body: formData,
-    });
-    if (!res.ok) {
+    const result = await send<{ id: number }>(
+      "POST",
+      "/api/upload-item",
+      formData,
+    );
+    if (!result.ok) {
       setLoading(false);
-      toast.error(await readError(res));
+      toast.error(result.error, { duration: 5000 });
       return;
     }
 
-    const { id } = await res.json();
     toast.success("Item posted!");
-    router.push(`/items/${id}`);
+    // Stays "Posting..." until the Item's page shows.
+    router.push(`/items/${result.data.id}`);
   }
 
   return (

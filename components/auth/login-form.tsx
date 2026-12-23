@@ -10,8 +10,9 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { loginError } from "@/lib/auth/login-error";
 import { authPath, safeRedirect } from "@/lib/auth/safe-redirect";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
@@ -28,21 +29,26 @@ export function LoginForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  // Until the next page shows.
+  const [isPending, startTransition] = useTransition();
+
+  const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
+    if (isPending) return;
+    startTransition(async () => {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error) {
+        toast.warning(loginError(error));
+        return;
+      }
+      startTransition(() => {
+        router.push(redirectTo);
+        router.refresh();
+      });
     });
-
-    if (error) {
-      toast.warning(error.message);
-      console.error(error.message);
-      return;
-    }
-
-    router.push(redirectTo);
-    router.refresh();
   };
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
@@ -82,7 +88,9 @@ export function LoginForm({
                 />
               </Field>
               <Field>
-                <Button type="submit">Sign in</Button>
+                <Button type="submit" disabled={isPending}>
+                  {isPending ? "Signing in..." : "Sign in"}
+                </Button>
                 <FieldDescription className="text-center">
                   New to Hatag?{" "}
                   <Link

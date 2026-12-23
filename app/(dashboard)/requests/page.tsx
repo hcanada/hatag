@@ -168,7 +168,7 @@ export default async function Request({
                     href={`/items/${claim.items.id}`}
                     className="flex flex-col group"
                   >
-                    <div className="relative h-60 w-full overflow-hidden">
+                    <div className="relative h-60 w-full overflow-hidden bg-secondary/60">
                       {claim.items.deleted_at ? (
                         // A Deleted Item's images are removed from Storage.
                         <div className="h-full flex items-center justify-center bg-secondary/40 text-sm text-muted-foreground">
@@ -179,6 +179,7 @@ export default async function Request({
                           src={claim.items.images[0]}
                           alt={claim.items.title}
                           fill
+                          sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                         />
                       )}

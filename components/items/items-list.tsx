@@ -22,11 +22,12 @@ export default function ItemsList({ data, isFiltered }: ItemsListProps) {
             href={`/items/${item.id}`}
             className="group bg-card rounded-lg overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 flex flex-col"
           >
-            <div className="relative h-64 md:h-72 w-full overflow-hidden">
+            <div className="relative h-64 md:h-72 w-full overflow-hidden bg-secondary/60">
               <Image
                 src={item.images[0]}
                 alt={item.title}
                 fill
+                sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                 className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />

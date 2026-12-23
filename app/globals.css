@@ -7,6 +7,18 @@
   --font-sans: var(--font-plus-jakarta-sans), system-ui, sans-serif;
   --font-serif: var(--font-dm-serif-display), Georgia, serif;
 
+  /* The bar at the top while a page loads. The delay skips it for fast pages. */
+  --animate-page-loading: page-loading 10s cubic-bezier(0.1, 0.7, 0.2, 1) 0.1s
+    both;
+  @keyframes page-loading {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(0.95);
+    }
+  }
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
