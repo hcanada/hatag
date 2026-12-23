@@ -4,6 +4,7 @@ import ShareButton from "@/components/items/share-button";
 import ItemActions from "@/components/items/item-actions";
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
+import ReportItemButton from "@/components/reports/report-item-button";
 import SafetyReminder from "@/components/ui/safety-reminder";
 import StatusBadge from "@/components/ui/status-badge";
 import { getCurrentUser } from "@/lib/auth/get-user-server";
@@ -143,6 +144,11 @@ export default async function ItemPage({ params }: ItemPageProps) {
             {data.status !== "claimed" && (
               <div className="mt-3">
                 <ShareButton itemId={data.id} title={data.title} />
+              </div>
+            )}
+            {user?.id !== data.user_id && (
+              <div className="mt-3 text-center">
+                <ReportItemButton itemId={data.id} isLoggedIn={user !== null} />
               </div>
             )}
           </div>

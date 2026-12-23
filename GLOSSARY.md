@@ -29,7 +29,7 @@ An Item that has been handed over to its Claimant. This is final.
 _Avoid_: using "claimed" to mean "someone has submitted a Claim"
 
 **Deleted**:
-An Item its Owner has removed. It is hidden and accepts no Claims. An Owner can delete an Item in any state.
+An Item that was removed, by its Owner or by being Taken down. It is hidden and accepts no Claims. An Owner can delete an Item in any state.
 _Avoid_: removed, archived
 
 **Reservation**:
@@ -85,5 +85,9 @@ One user's decision to end contact with another. Neither can message the other, 
 _Avoid_: ban, mute
 
 **Report**:
-A user's complaint about the other person in a Chat, with a copy of the latest Messages, for whoever runs Hatag to review.
+A user's complaint about the other person in a Chat, or about an Item, for whoever runs Hatag to review. It keeps a copy of the latest Messages or of the Item.
 _Avoid_: flag
+
+**Taken down**:
+An Item that whoever runs Hatag removed after a review. It is then Deleted, but its Owner did not choose that.
+_Avoid_: banned, blocked

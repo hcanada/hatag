@@ -1,14 +1,15 @@
 import type {
+  ClaimNotificationType,
   Notification,
-  NotificationType,
+  NotificationClaim,
 } from "@/components/types/notification";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { describeNotification, markNotificationsRead } from "./notifications";
 
 function notification(
-  type: NotificationType,
-  claim: Partial<Notification["claims"]> = {},
+  type: ClaimNotificationType,
+  claim: Partial<NotificationClaim> = {},
 ): Notification {
   return {
     id: 1,
@@ -39,9 +40,17 @@ describe("describeNotification", () => {
     ["reservation_cancelled", "Your reservation for Wooden Chair was cancelled", "/my-claims"],
     ["reservation_withdrawn", "Ana Cruz withdrew their claim on your Wooden Chair. It is available again.", "/requests?status=pending"],
     ["item_deleted", "Wooden Chair was removed by its owner", "/my-claims"],
+    ["item_taken_down", "Wooden Chair was taken down by Hatag", "/my-claims"],
     ["item_available_again", "Wooden Chair is available again", "/items/7"],
   ] as const)("words %s", (type, text, href) => {
     expect(read(notification(type))).toEqual([text, href]);
+  });
+
+  it("tells the Owner about a taken down Item, without a Claim", () => {
+    const { id, item_title, read_at, created_at } = notification("claim_received");
+    expect(
+      read({ id, item_title, read_at, created_at, type: "own_item_taken_down", claims: null }),
+    ).toEqual(["Your item Wooden Chair was taken down by Hatag after a review", "/profile"]);
   });
 
   it("opens the tab that a received Claim is on now", () => {
