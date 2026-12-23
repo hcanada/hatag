@@ -1,3 +1,4 @@
+import type { Failure } from "@/lib/api/user-route";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // The rules for an Item's images, and every read and write of the Storage
@@ -35,9 +36,7 @@ export function findImageError(files: File[], keptCount = 0): string | null {
 
 type Storage = Pick<SupabaseClient, "storage">;
 
-type SaveResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; status: number; error: string };
+type SaveResult<T> = { ok: true; data: T } | Failure;
 
 type ImageChange = {
   userId: string;

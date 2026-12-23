@@ -47,12 +47,15 @@ lib/
   supabase/         # Server + client Supabase helpers
     server.ts       # createClient() for Server Components / Route Handlers
     client.ts       # createClient() for Client Components
+  api/
+    user-route.ts   # userRoute(): wrapper for every route handler; parseId()
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
     get-user-client.ts   # useCurrentUser() hook — client-side
   claims/
     claims.ts       # Every Item and Claim status change; calls the SQL functions
   items/
+    load-editable-item.ts # Loads an Item for editing, or says why not
     item-images.ts  # Image rules, and every read and write of the Storage bucket
     prepare-photos.ts # Browser only: shrinks photos before upload and drops their GPS data
   date.ts           # Date formatting (dayjs)
@@ -66,7 +69,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Server Components** fetch data. **Client Components** handle interaction. Do not mix these.
 - Data fetching uses `createClient()` from `lib/supabase/server.ts` — never import the client helper in server code.
 - Mutations go through **Route Handlers** (`app/api/`), not Server Actions.
-- Route handlers validate auth via `supabase.auth.getUser()` and check ownership before mutating, except for status changes: there the SQL function is the ownership check (ADR 0001).
+- Wrap every route handler in `userRoute` (`lib/api/user-route.ts`): it answers 401 when logged out and turns a `{ ok: false, status, error }` result into the response. Check ownership before mutating, except for status changes: there the SQL function is the ownership check (ADR 0001).
 - URL search params drive filtering (server-side query building, not client-side filtering).
 - Soft deletes: items use `deleted_at` column. Queries must filter with `.is("deleted_at", null)`.
 
@@ -131,7 +134,6 @@ Rules (intended behaviour):
 
 Where the code does not follow these rules yet (deferred; do not change the rules to match the code):
 
-- `edit-item` allows editing Reserved and Claimed Items. Only the UI hides the button.
 - The upload and edit forms each hold their own copy of the field rules, and the route handlers do not validate text fields at all.
 - Category, city and barangay are free text in the Item form, and no place codes are stored. The browse filter uses placeholder lists (US cities), so most Items cannot be found through it.
 - The Item page shows a "removed" message for a Deleted Item instead of a 404. It loads `claims(*)` and relies on RLS to limit the rows to the viewer.

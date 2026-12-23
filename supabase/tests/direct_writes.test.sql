@@ -2,7 +2,7 @@
 -- (ADR 0001), and can still write an Item's descriptive fields.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(21);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'owner@test.local', '{"firstname":"owner","lastname":"test"}'),
@@ -38,12 +38,27 @@ select lives_ok(
   'can edit the descriptive fields');
 select is((select title from public.items where id = 9001), 'big chair', 'the edit is saved');
 
+-- An Item can be edited only while it is Available. The policy hides other rows
+-- from updates, so nothing fails: the edit just does not happen.
+reset role;
+insert into public.items (id, user_id, title, images, status, deleted_at) values
+  (9002, '00000000-0000-0000-0000-00000000000a', 'reserved', '{x.jpg}', 'reserved', null),
+  (9003, '00000000-0000-0000-0000-00000000000a', 'claimed', '{x.jpg}', 'claimed', null),
+  (9004, '00000000-0000-0000-0000-00000000000a', 'deleted', '{x.jpg}', 'available', now());
+set local role authenticated;
+update public.items set title = 'changed' where id in (9002, 9003, 9004);
+select is((select title from public.items where id = 9002), 'reserved', 'cannot edit a Reserved Item');
+select is((select title from public.items where id = 9003), 'claimed', 'cannot edit a Claimed Item');
+select is((select title from public.items where id = 9004), 'deleted', 'cannot edit a Deleted Item');
+
 -- A Claimant
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 select throws_ok(
   $$insert into public.claims (item_id, user_id, status) values (9001, '00000000-0000-0000-0000-00000000000b', 'approved')$$,
   '42501', null, 'a Claimant cannot insert a Claim');
 select is((select count(*)::int from public.claims), 1, 'a Claimant can still read their own Claims');
+update public.items set title = 'changed' where id = 9001;
+select is((select title from public.items where id = 9001), 'big chair', 'cannot edit someone else''s Item');
 
 -- A visitor
 reset role;

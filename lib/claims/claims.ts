@@ -1,12 +1,11 @@
+import type { Failure } from "@/lib/api/user-route";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Every Item and Claim status change. The rules and permission checks live in
 // the SQL functions (docs/adr/0001-status-changes-only-through-sql-functions.md);
 // this module calls them and turns their error codes into HTTP responses.
 
-export type ClaimResult =
-  | { ok: true }
-  | { ok: false; status: number; error: string };
+export type ClaimResult = { ok: true } | Failure;
 
 type Rpc = Pick<SupabaseClient, "rpc">;
 
