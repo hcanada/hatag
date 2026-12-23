@@ -25,6 +25,7 @@ import { useTheme } from "next-themes";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { clearDrafts } from "@/lib/items/item-draft";
 import { loginError } from "@/lib/auth/login-error";
 import { toast } from "sonner";
 
@@ -61,6 +62,7 @@ export default function NavBarMenu({
       toast.error(loginError(error), { id, duration: 5000 });
       return;
     }
+    clearDrafts();
     toast.success("You are logged out", { id });
     route.refresh();
   };

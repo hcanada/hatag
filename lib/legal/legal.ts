@@ -11,6 +11,6 @@ export const OPERATOR: { name: string; email: string | null } = {
 };
 
 /** Change it whenever the text of either page changes. */
-export const LEGAL_UPDATED = "December 23, 2026";
+export const LEGAL_UPDATED = "December 24, 2026";
 
 export const MIN_AGE = 18;

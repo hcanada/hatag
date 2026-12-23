@@ -35,7 +35,7 @@ function read(n: Notification) {
 describe("describeNotification", () => {
   it.each([
     ["claim_received", "Ana Cruz sent a claim for your Wooden Chair", "/requests?status=pending"],
-    ["claim_approved", "Your claim on Wooden Chair was approved", "/items/7"],
+    ["claim_approved", "Your claim on Wooden Chair was approved. Message the owner to arrange the pickup.", "/items/7"],
     ["claim_rejected", "Your claim on Wooden Chair was not chosen this time", "/my-claims"],
     ["reservation_cancelled", "Your reservation for Wooden Chair was cancelled", "/my-claims"],
     ["reservation_withdrawn", "Ana Cruz withdrew their claim on your Wooden Chair. It is available again.", "/requests?status=pending"],

@@ -77,7 +77,14 @@ export default async function MyClaims() {
                 )}
                 {!claim.item_deleted && (
                   <div className="px-5 pb-5 mt-auto space-y-2">
+                    {claim.status === "approved" && (
+                      <p className="pb-1 text-sm text-muted-foreground">
+                        It is reserved for you. Message the owner to agree on
+                        when and where to meet.
+                      </p>
+                    )}
                     <MessageButton
+                      isNextStep={claim.status === "approved"}
                       username={claim.owner_username}
                       itemId={claim.item_id}
                       className="w-full"

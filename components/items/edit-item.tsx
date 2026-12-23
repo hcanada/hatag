@@ -2,23 +2,20 @@
 import Wrapper from "@/components/layout/Wrapper";
 import BackButton from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { ImageIcon, LoaderCircle, X } from "lucide-react";
-import Image from "next/image";
+import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Item } from "../types/item";
 import { useRouter } from "next/navigation";
-import { findImageError, IMAGE_TYPES } from "@/lib/items/item-images";
-import { preparePhotos } from "@/lib/items/prepare-photos";
 import {
   isCategory,
   validateItemFields,
   type ItemInput,
   type ItemInputErrors,
 } from "@/lib/items/item-fields";
+import { focusItemError } from "@/components/items/focus-field";
 import ItemFields from "@/components/items/item-fields";
+import PhotoPicker, { usePhotos } from "@/components/items/photo-picker";
 import { send } from "@/lib/api/send";
 
 export default function EditItemForm({ item }: { item: Item }) {
@@ -30,12 +27,10 @@ export default function EditItemForm({ item }: { item: Item }) {
     category: isCategory(item.category) ? item.category : "",
     city_code: item.city_code ?? "",
     barangay_code: item.barangay_code ?? "",
-    images: item.images,
   }));
 
   const [loading, setLoading] = useState(false);
-  const [preparing, setPreparing] = useState(false);
-  const [errors, setErrors] = useState<ItemInputErrors>({});
+  const [errors, setErrors] = useState<ItemInputErrors & { photos?: string }>({});
   const [form, setForm] = useState<ItemInput>({
     title: item.title,
     description: item.description,
@@ -45,15 +40,7 @@ export default function EditItemForm({ item }: { item: Item }) {
     barangay_code: item.barangay_code ?? "",
   });
 
-  const [existingImages, setExistingImages] = useState<string[]>(
-    item.images, // array of URLs
-  );
-  const [files, setFiles] = useState<File[]>([]);
-  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
-  function arraysEqual(a: string[], b: string[]) {
-    if (a.length !== b.length) return false;
-    return a.every((val, index) => val === b[index]);
-  }
+  const photos = usePhotos(item.images);
 
   const hasChanges =
     form.title !== original.title ||
@@ -61,47 +48,7 @@ export default function EditItemForm({ item }: { item: Item }) {
     form.category !== original.category ||
     form.city_code !== original.city_code ||
     form.barangay_code !== original.barangay_code ||
-    !arraysEqual(existingImages, original.images) ||
-    files.length > 0;
-
-  // Handle file selection
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles: File[] = Array.from(e.currentTarget.files ?? []);
-    e.currentTarget.value = ""; // Reset input for re-selection
-
-    if (selectedFiles.length === 0) return;
-
-    setPreparing(true);
-    const prepared = await preparePhotos(
-      selectedFiles,
-      existingImages.length + files.length,
-    );
-    setPreparing(false);
-    if (!prepared.ok) {
-      toast.error(prepared.error);
-      return;
-    }
-
-    // Add to existing files (instead of replacing)
-    setFiles((prev) => [...prev, ...prepared.photos]);
-
-    const newPreviewUrls = prepared.photos.map((file) =>
-      URL.createObjectURL(file),
-    );
-    setPreviewUrls((prev) => [...prev, ...newPreviewUrls]);
-  };
-
-  const handleRemoveExisting = (url: string) => {
-    setExistingImages((prev) => prev.filter((img) => img !== url));
-  };
-  const handleRemoveFile = (index: number) => {
-    // Remove file and its preview URL
-    const updatedFiles = files.filter((_, i) => i !== index);
-    const updatedPreviewUrls = previewUrls.filter((_, i) => i !== index);
-
-    setFiles(updatedFiles);
-    setPreviewUrls(updatedPreviewUrls);
-  };
+    photos.hasChanges;
 
   const handleFieldChange = (name: keyof ItemInput, value: string) => {
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -114,16 +61,12 @@ export default function EditItemForm({ item }: { item: Item }) {
     setLoading(true);
 
     const checked = await validateItemFields(form);
-    if (!checked.ok) {
-      setErrors(checked.errors);
-      toast.warning(checked.error);
-      setLoading(false);
-      return;
-    }
-
-    const imageError = findImageError(files, existingImages.length);
-    if (imageError) {
-      toast.warning(imageError);
+    const photoError = photos.findError() ?? undefined;
+    if (!checked.ok || photoError) {
+      const found = { ...(!checked.ok && checked.errors), photos: photoError };
+      setErrors(found);
+      toast.warning(checked.ok ? photoError : checked.error);
+      focusItemError(found);
       setLoading(false);
       return;
     }
@@ -132,10 +75,10 @@ export default function EditItemForm({ item }: { item: Item }) {
     for (const [name, value] of Object.entries(form)) {
       formData.append(name, value);
     }
-    files.forEach((file) => {
+    photos.files.forEach((file) => {
       formData.append("images", file);
     });
-    existingImages.forEach((existingFile) => {
+    photos.kept.forEach((existingFile) => {
       formData.append("existingImages", existingFile);
     });
 
@@ -176,77 +119,16 @@ export default function EditItemForm({ item }: { item: Item }) {
                 item.city_code ? undefined : `${item.barangay}, ${item.city}`
               }
             />
-            <div className="space-y-2">
-              <Label className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                Photos
-              </Label>
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                {existingImages.map((img, index) => (
-                  <div
-                    key={index}
-                    className="relative aspect-square rounded-lg overflow-hidden bg-muted ring-1 ring-border/40"
-                  >
-                    <Image
-                      src={img}
-                      alt=""
-                      fill
-                      sizes="(max-width: 640px) 33vw, 20vw"
-                      className="object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveExisting(img)}
-                      className="absolute top-1.5 right-1.5 p-1 rounded-full bg-destructive text-destructive-foreground shadow-sm z-10"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-                {previewUrls.map((img, index) => (
-                  <div
-                    key={index}
-                    className="relative aspect-square rounded-lg overflow-hidden bg-muted ring-1 ring-border/40"
-                  >
-                    <Image
-                      src={img}
-                      alt=""
-                      fill
-                      sizes="(max-width: 640px) 33vw, 20vw"
-                      className="object-cover"
-                      unoptimized
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveFile(index)}
-                      className="absolute top-1.5 right-1.5 p-1 rounded-full bg-destructive text-destructive-foreground shadow-sm z-10"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-                {existingImages.length + previewUrls.length < 5 && (
-                  <label className="aspect-square rounded-lg border-2 border-dashed border-border hover:border-primary hover:bg-primary/5 cursor-pointer flex flex-col items-center justify-center transition-colors gap-1">
-                    <ImageIcon className="h-6 w-6 text-muted-foreground" />
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                      {preparing ? "Preparing..." : "Add photo"}
-                    </span>
-                    <Input
-                      type="file"
-                      accept={IMAGE_TYPES}
-                      multiple
-                      disabled={preparing}
-                      onChange={handleFileChange}
-                      className="hidden"
-                    />
-                  </label>
-                )}
-              </div>
-            </div>
+            <PhotoPicker
+              photos={photos}
+              // Gone as soon as there is a photo.
+              error={photos.urls.length === 0 ? errors.photos : undefined}
+            />
           </div>
 
           <Button
             type="submit"
-            disabled={loading || preparing || !hasChanges}
+            disabled={loading || photos.isPreparing || !hasChanges}
             size="lg"
             className="w-full sm:w-auto"
           >

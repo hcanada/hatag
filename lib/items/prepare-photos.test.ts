@@ -76,7 +76,7 @@ describe("preparePhotos", () => {
   it("refuses too many photos before reading any", async () => {
     stubBrowser(10, 10);
     const result = await preparePhotos([photo(), photo()], 4);
-    expect(result).toEqual({ ok: false, error: "Maximum 5 images allowed" });
+    expect(result).toEqual({ ok: false, error: "You can add up to 5 photos" });
     expect(drawn).toEqual([]);
   });
 

@@ -88,6 +88,7 @@ lib/
     load-item.ts    # loadItem() for anyone, loadEditableItem() for its Owner
     item-view.ts    # What an Item is to the person looking at it
     item-preview.ts # The text on link previews in other apps
+    item-draft.ts   # Browser only: the unfinished "Post an item" form
     item-images.ts  # Image rules, and every read and write of the Storage bucket
     prepare-photos.ts # Browser only: shrinks photos before upload and drops their GPS data
   legal/
@@ -121,11 +122,17 @@ middleware.ts       # Auth guards + /@username rewrite
 - **UI components:** shadcn/ui lives in `components/ui/`. Add new ones via CLI, don't write from scratch. Then check `package.json`: the CLI may add packages this project does not need. All `@radix-ui` packages must share one version of `@radix-ui/react-focus-scope` (`npm ls` shows it), or a dropdown inside a dialog cannot get focus. That is why `react-popover` is pinned.
 - **Error responses:** Use `{ error: "message" }` format with appropriate HTTP status codes.
 - **File uploads:** Go through `lib/items/item-images.ts` only. Storage bucket `items`, path `<user id>/<uuid>.<ext>`, with the extension taken from the MIME type. Types jpeg/png/webp, 10MB max per file. An Item has 1–5 images, counting kept and new ones. On edit the client sends only the images it keeps; the server checks they belong to the Item and removes the rest. The `images` column stores public URLs, and only that module converts between URLs and paths. Removing an Item's images after it is deleted is best effort. Vercel refuses request bodies over about 4.5MB (local dev does not), so the forms must run every photo through `preparePhotos` first; that also removes the GPS location.
+- **Photos in the forms:** Both use `usePhotos()` and `<PhotoPicker>`, which also takes dropped photos anywhere on the page. The first photo is the main one.
+- **Drafts:** `lib/items/item-draft.ts` keeps what was typed into "Post an item" in the browser, per user. Whatever logs a user out must call `clearDrafts()`.
+- **Mistakes in a form:** Show each at its field, and take the user to the first one with `focusField` or `focusItemError`.
+- **Password fields:** Use `<PasswordField>`, which can show what was typed.
+- **Text size in fields:** At least 16px on a phone (`text-base md:text-sm`), or an iPhone zooms in.
 - **Item form rules:** `validateItemFields` in `lib/items/item-fields.ts` checks every field except the photos. The upload form, the edit form and both route handlers use it; the server never trusts the form's own check.
 - **Categories:** The fixed list `CATEGORIES` in the same file, stored as short codes so labels can change. Show them with `categoryLabel`: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
 - **Item location:** Province → city → barangay, picked from official place data (PSGC, April 2024) in `lib/places/`, never from a live API. The forms send the city and barangay codes, and the server looks up the names. Items store both, because 114 city and town names are not unique; filter by code. Items from before the picker have no codes until they are edited. To update the data, follow `scripts/build-places.mjs`; the source package puts independent cities such as Cebu City under the wrong province, and the script corrects that. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
 - **Main links:** They are in `components/layout/main-links.ts`, for the NavBar and for the BottomBar on phones, which has no room for a fifth. Link to login or sign-up with `authPath`, so people come back to where they were.
 - **Page titles:** Every page exports `metadata` with a `title`, or its browser tab only says "Hatag".
+- **Home screen:** `app/manifest.ts` and `app/app-icon/` let people add Hatag to their phone, where it opens without the browser's own buttons. So every page needs a way back.
 - **Fonts:** Use `font-serif` (headings) and `font-sans`. Never `var(--font-sans)` or `var(--font-serif)` in CSS: they are empty, because next/font defines its variables on `<body>`. DM Serif Display has one weight, so do not make it bold.
 - **Going back:** A page that people reach from a list starts with `<BackButton fallback="...">`. The fallback is for a link that was opened directly.
 - **Browse:** The Browse page and the home page list only Available Items. Reserved and Claimed Items still open from a direct link and show on their Owner's profile.

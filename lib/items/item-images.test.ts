@@ -49,8 +49,8 @@ afterEach(() => vi.restoreAllMocks());
 describe("findImageError", () => {
   const MB = 1024 * 1024;
   it.each([
-    ["no images", [], 0, "At least one image"],
-    ["more than five in total", [image(), image()], 4, "Maximum 5"],
+    ["no images", [], 0, "at least one photo"],
+    ["more than five in total", [image(), image()], 4, "up to 5 photos"],
     ["a GIF", [image("a.gif", "image/gif")], 0, "Use JPG, PNG or WebP"],
     ["an odd type name", [image("a", "constructor")], 0, "Invalid file type"],
     ["a file over 10MB", [image("a.jpg", "image/jpeg", 10 * MB + 1)], 0, "Max size is 10MB"],

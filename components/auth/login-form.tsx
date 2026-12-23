@@ -8,6 +8,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import PasswordField from "@/components/auth/password-field";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -69,6 +70,7 @@ export function LoginForm({
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.currentTarget.value)}
                   placeholder="your@email.com"
@@ -79,9 +81,9 @@ export function LoginForm({
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">Password</FieldLabel>
                 </div>
-                <Input
+                <PasswordField
                   id="password"
-                  type="password"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.currentTarget.value)}
                   required
