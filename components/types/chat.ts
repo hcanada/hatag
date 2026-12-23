@@ -4,6 +4,8 @@ export interface ChatPerson {
   username: string;
   first_name: string;
   last_name: string;
+  /** Set when they deleted their account. The names are placeholders then. */
+  deleted_at: string | null;
 }
 
 export interface Message {

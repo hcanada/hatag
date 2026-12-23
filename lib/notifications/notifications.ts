@@ -101,6 +101,24 @@ export function describeNotification(
       href: "/profile",
     };
   }
+  if (notification.type === "claimant_left") {
+    return {
+      parts: [
+        { text: "The person your " },
+        title,
+        {
+          text: " was reserved for deleted their account. It is available again.",
+        },
+      ],
+      href: "/profile",
+    };
+  }
+  if (notification.type === "owner_left") {
+    return {
+      parts: [title, { text: " is gone, because its owner left Hatag" }],
+      href: "/my-claims",
+    };
+  }
 
   const { type, claims: claim } = notification;
   // A Deleted Item has no page.

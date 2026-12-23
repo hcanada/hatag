@@ -56,12 +56,16 @@ export default async function ChatPage({
           </Link>
         </Button>
         <h1 className="flex-1 min-w-0 truncate font-serif text-xl capitalize">
-          <Link
-            href={`/u/${encodeURIComponent(other.username)}`}
-            className="underline-offset-4 hover:underline"
-          >
-            {other.first_name} {other.last_name}
-          </Link>
+          {other.deleted_at ? (
+            `${other.first_name} ${other.last_name}`
+          ) : (
+            <Link
+              href={`/u/${encodeURIComponent(other.username)}`}
+              className="underline-offset-4 hover:underline"
+            >
+              {other.first_name} {other.last_name}
+            </Link>
+          )}
         </h1>
         <ChatMenu
           other={other}

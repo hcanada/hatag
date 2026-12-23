@@ -46,11 +46,15 @@ describe("describeNotification", () => {
     expect(read(notification(type))).toEqual([text, href]);
   });
 
-  it("tells the Owner about a taken down Item, without a Claim", () => {
+  it.each([
+    ["own_item_taken_down", "Your item Wooden Chair was taken down by Hatag after a review", "/profile"],
+    ["claimant_left", "The person your Wooden Chair was reserved for deleted their account. It is available again.", "/profile"],
+    ["owner_left", "Wooden Chair is gone, because its owner left Hatag", "/my-claims"],
+  ] as const)("words %s, without a Claim", (type, text, href) => {
     const { id, item_title, read_at, created_at } = notification("claim_received");
     expect(
-      read({ id, item_title, read_at, created_at, type: "own_item_taken_down", claims: null }),
-    ).toEqual(["Your item Wooden Chair was taken down by Hatag after a review", "/profile"]);
+      read({ id, item_title, read_at, created_at, type, claims: null }),
+    ).toEqual([text, href]);
   });
 
   it("opens the tab that a received Claim is on now", () => {

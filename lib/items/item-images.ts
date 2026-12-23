@@ -107,6 +107,34 @@ export async function removeItemImages(supabase: Storage, urls: string[]) {
   if (error) console.error("Removing images failed", paths, error);
 }
 
+/**
+ * Removes every file the user ever uploaded, for when they delete their
+ * account. Returns false when some may be left.
+ */
+export async function removeAllImages(
+  supabase: Storage,
+  userId: string,
+): Promise<boolean> {
+  const bucket = supabase.storage.from(BUCKET);
+  while (true) {
+    const { data: files, error } = await bucket.list(userId, { limit: 100 });
+    if (error) {
+      console.error("Listing the user's images failed", error);
+      return false;
+    }
+    if (files.length === 0) return true;
+
+    const { data: removed, error: removeError } = await bucket.remove(
+      files.map(({ name }) => `${userId}/${name}`),
+    );
+    // Storage skips files it may not remove, without an error.
+    if (removeError || removed.length === 0) {
+      console.error("Removing the user's images failed", removeError);
+      return false;
+    }
+  }
+}
+
 function toPath(url: string): string | null {
   const marker = `/storage/v1/object/public/${BUCKET}/`;
   const index = url.indexOf(marker);
