@@ -1,6 +1,6 @@
 import EditItemForm from "@/components/items/edit-item";
 import { requireUser } from "@/lib/auth/get-user-server";
-import { loadEditableItem } from "@/lib/items/load-editable-item";
+import { loadEditableItem } from "@/lib/items/load-item";
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 

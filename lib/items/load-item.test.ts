@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadEditableItem } from "./load-editable-item";
+import { loadEditableItem, loadItem } from "./load-item";
 
 type Row = Record<string, unknown>;
 
@@ -26,6 +26,22 @@ const item = (changes: Row = {}): Row => ({
 });
 
 afterEach(() => vi.restoreAllMocks());
+
+describe("loadItem", () => {
+  it.each(["available", "reserved", "claimed"])(
+    "shows an Item that is %s to anyone",
+    async (status) => {
+      expect(await loadItem(fakeItems([item({ status })]), "7")).toMatchObject({
+        ok: true,
+      });
+    },
+  );
+
+  it("does not find a Deleted Item", async () => {
+    const deleted = fakeItems([item({ deleted_at: "2026-12-23" })]);
+    expect(await loadItem(deleted, "7")).toMatchObject({ status: 404 });
+  });
+});
 
 describe("loadEditableItem", () => {
   it("returns an Available Item to its Owner", async () => {
