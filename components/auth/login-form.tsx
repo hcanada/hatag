@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeRedirect } from "@/lib/auth/safe-redirect";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
@@ -22,10 +23,7 @@ export function LoginForm({
   const searchParams = useSearchParams();
   const supabase = createClient();
   const router = useRouter();
-  const redirectParam = searchParams.get("redirect");
-
-  const redirectTo =
-    redirectParam && redirectParam.startsWith("/") ? redirectParam : "/";
+  const redirectTo = safeRedirect(searchParams.get("redirect"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
