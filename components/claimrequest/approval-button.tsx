@@ -39,14 +39,13 @@ export default function ApproveRejectButton({
       const result = await res.json();
 
       if (result.action === "approved") {
-        toast.success("Request Approved!", {
+        toast.success("Claim approved!", {
           description:
-            "The requester has been notified. Other pending requests for this item have been rejected",
+            "The item is reserved. Other pending claims on it were rejected.",
           duration: 5000,
         });
       } else if (result.action === "rejected") {
-        toast.error("Request Rejected!", {
-          description: "The requester has been notified",
+        toast.error("Claim rejected", {
           duration: 5000,
         });
       } else {
@@ -94,12 +93,12 @@ export default function ApproveRejectButton({
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 text-sm text-muted-foreground">
-            <p>You&apos;re about to approve this claim request.</p>
+            <p>You&apos;re about to approve this claim.</p>
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
               <p className="font-medium text-foreground mb-2">This will:</p>
               <ul className="list-disc pl-5 space-y-1">
                 <li>Reserve the item for this neighbor</li>
-                <li>Politely decline all other pending requests</li>
+                <li>Reject all other pending claims</li>
               </ul>
             </div>
           </div>
@@ -125,13 +124,12 @@ export default function ApproveRejectButton({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif text-2xl">
-              Decline this claim?
+              Reject this claim?
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 text-sm text-muted-foreground">
-            <p>The neighbor will be notified that their claim was declined.</p>
-            <p className="font-medium text-foreground">
-              Are you sure you want to decline this request?
+            <p>
+              The item stays available, and this neighbor can send a new claim.
             </p>
           </div>
           <DialogFooter>
@@ -146,7 +144,7 @@ export default function ApproveRejectButton({
                 handleClick("rejected");
               }}
             >
-              {loading === "rejected" ? "Loading..." : "Decline"}
+              {loading === "rejected" ? "Loading..." : "Reject"}
             </Button>
           </DialogFooter>
         </DialogContent>

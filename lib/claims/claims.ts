@@ -19,7 +19,7 @@ const failures: Record<string, { status: number; error: string }> = {
   },
   HG410: {
     status: 409,
-    error: "You already claimed this item. Please wait for the owner to decide.",
+    error: "You already have a pending claim on this item. Please wait for the owner to decide.",
   },
 };
 

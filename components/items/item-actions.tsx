@@ -29,7 +29,7 @@ export default function ItemActions({ itemId, view }: ItemActionsProps) {
           <Button className="w-full relative" size="lg" asChild>
             <Link href="/requests">
               <Users className="h-5 w-5" />
-              View claim requests
+              View claims
               {view.pendingClaims > 0 && (
                 <span className="absolute -top-2 -right-2 w-6 h-6 bg-destructive text-destructive-foreground text-xs font-bold rounded-full flex items-center justify-center">
                   {view.pendingClaims}
@@ -58,7 +58,7 @@ export default function ItemActions({ itemId, view }: ItemActionsProps) {
             <Button size="lg" asChild>
               <Link href="/requests?status=approved">
                 <Users className="h-5 w-5" />
-                View claim requests
+                View claims
               </Link>
             </Button>
             <DeleteButton itemId={itemId} isReserved />
@@ -77,8 +77,8 @@ export default function ItemActions({ itemId, view }: ItemActionsProps) {
       return <SendClaim itemId={itemId} />;
     case "claim-pending":
       return (
-        <Notice tone="good" title="Request sent">
-          The owner will review your request.
+        <Notice tone="good" title="Claim sent">
+          The owner will review your claim.
         </Notice>
       );
     case "reserved-for-you":
@@ -90,7 +90,7 @@ export default function ItemActions({ itemId, view }: ItemActionsProps) {
     case "reserved-for-other":
       return (
         <Notice tone="reserved" title="Already reserved">
-          Another neighbor has reserved this item.
+          This item is reserved for another neighbor.
         </Notice>
       );
     case "received":
@@ -138,7 +138,7 @@ function LogInToClaim() {
   return (
     <>
       <Button onClick={() => setOpen(true)} size="lg" className="w-full">
-        Request to claim
+        Claim this item
       </Button>
       <DialogAuth open={open} setOpen={setOpen} />
     </>
@@ -169,7 +169,7 @@ function SendClaim({ itemId }: { itemId: number }) {
       size="lg"
       className="w-full"
     >
-      {sending ? "Sending..." : "Request to claim"}
+      {sending ? "Sending..." : "Claim this item"}
     </Button>
   );
 }
@@ -194,8 +194,8 @@ function DeleteButton({
     }
     toast.success(
       isReserved
-        ? "Item deleted. The reserved request was cancelled."
-        : "Item deleted. Pending requests were cancelled.",
+        ? "Item deleted. The reservation was cancelled."
+        : "Item deleted. Any pending claims were rejected.",
     );
     // The Item's own page is a 404 from now on.
     router.replace("/profile");
@@ -222,14 +222,18 @@ function DeleteButton({
             <p>
               {isReserved
                 ? "This item is currently marked as reserved."
-                : "This item may have pending requests."}
+                : "This item may have pending claims."}
             </p>
             <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4">
               <p className="font-medium text-foreground mb-2">
                 Deleting it will:
               </p>
               <ul className="list-disc pl-5 space-y-1">
-                <li>Cancel all claim requests</li>
+                <li>
+                  {isReserved
+                    ? "Cancel the reservation"
+                    : "Reject all pending claims"}
+                </li>
                 <li>Remove the item from public view</li>
               </ul>
             </div>

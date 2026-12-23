@@ -125,12 +125,12 @@ export default function MarkClaimButton({ data }: ApproveRejectButtonProps) {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 text-sm text-muted-foreground">
-            <p>The approved claimer will lose their reservation.</p>
+            <p>The person it was reserved for will lose their reservation.</p>
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
               <p className="font-medium text-foreground mb-2">This will:</p>
               <ul className="list-disc pl-5 space-y-1">
                 <li>Make the item available again</li>
-                <li>Decline the current reservation</li>
+                <li>End the current reservation</li>
               </ul>
             </div>
           </div>

@@ -22,7 +22,7 @@ export default function DialogAuth({ open, setOpen }: DialogAuthProps) {
             Sign in to claim this item
           </DialogTitle>
           <DialogDescription>
-            Join the neighborhood to send a claim request to the owner.
+            Join the neighborhood to send your claim to the owner.
           </DialogDescription>
         </DialogHeader>
         <div className="flex gap-3 mt-2">
