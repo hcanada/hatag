@@ -9,6 +9,8 @@ Community free-items platform built with Next.js 16 (App Router) + Supabase. Use
 - `npm run dev` — start dev server
 - `npm run build` — production build
 - `npm run lint` — ESLint (flat config, `eslint.config.mjs`)
+- `npm test` — Vitest; tests sit next to the module as `*.test.ts`
+- `npm run test:db` — pgTAP tests in `supabase/tests/`, against the local database (needs Docker and `npx supabase db start`)
 
 ## Tech Stack
 
@@ -49,6 +51,8 @@ lib/
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
     get-user-client.ts   # useCurrentUser() hook — client-side
+  claims/
+    claims.ts       # Every Item and Claim status change; calls the SQL functions
   date.ts           # Date formatting (dayjs)
   utils.ts          # cn() merge utility
 middleware.ts       # Auth guards + /@username rewrite
@@ -81,8 +85,8 @@ middleware.ts       # Auth guards + /@username rewrite
 - Auth env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - Storage bucket: `items`
 - RLS is enabled on all tables, but some policies are looser than the app's checks (see Item and Claim Flow). Server-side ownership checks are required, not optional.
-- Claim approval uses a Supabase RPC function `approve_claim_request`.
-- Claim cancellation uses RPC `mark_claim_cancel_request`.
+- Status changes use the SQL functions `send_claim`, `approve_claim`, `reject_claim`, `mark_item_claimed`, `cancel_reservation` and `delete_item`. Call them only through `lib/claims/claims.ts`, which maps their `HG4xx` error codes to HTTP responses.
+- Clients can write only the Item columns granted in `20261223000001_block_direct_status_writes.sql`. A new Item column that the app writes needs its own `grant insert (...)` and `grant update (...)`.
 
 ### Environments
 
@@ -96,9 +100,11 @@ middleware.ts       # Auth guards + /@username rewrite
 All schema changes go through `supabase/migrations/`. Never change the schema in the dashboard only — prod is built from migrations.
 
 1. `npx supabase migration new <name>` and write the SQL.
-2. Apply to dev: `npx supabase db push` (CLI linked to dev by default).
+2. Apply to dev: `npx supabase db push --remote` (the CLI is linked to dev). Without `--remote` it targets whatever local database is running, which may belong to another project.
 3. Test the app against dev, then commit the migration.
-4. Apply to prod: `npx supabase link --project-ref tmzbzipuwhhlavchjuhn`, `npx supabase db push`, then relink to dev.
+4. Apply to prod: `npx supabase db push --remote=tmzbzipuwhhlavchjuhn`. Do this before merging: Vercel deploys `main` to prod automatically.
+
+`db push` applies every pending migration. When one must wait until the new app version is live (its header says so), move that file out of `supabase/migrations/` for the first push, deploy, put it back and push again.
 
 Auth settings (Site URL, redirect URLs, SMTP, email templates) are not in migrations — change them in each project's dashboard.
 
@@ -122,10 +128,6 @@ Rules (intended behaviour):
 
 Where the code does not follow these rules yet (deferred; do not change the rules to match the code):
 
-- There is no `cancelled` or `completed` Claim status. Cancelling a Reservation, or deleting a Reserved Item, records `rejected`. A hand-over leaves the Claim `approved`.
-- Status changes are still direct table writes in the route handlers. RLS lets Owners write `items.status`, `claimed_by` and `deleted_at` directly, and lets them update Claim status directly.
-- `mark_claim_cancel_request` does not check the Item's status, so the API can revert a Claimed Item to Available.
-- `/api/claims` accepts Claims on Reserved and Claimed Items. The insert RLS policy on `claims` only checks `auth.uid() = user_id`.
 - `edit-item` allows editing Reserved and Claimed Items. Only the UI hides the button.
 - The Storage insert policy is `with check (true)`, which bypasses the API's file checks. The bucket has no size or type limits.
 - Uploads go to the bucket root as `<uuid>.<ext>`, with the extension taken from the file name.

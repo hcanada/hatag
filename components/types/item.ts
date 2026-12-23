@@ -1,5 +1,12 @@
 export type ItemStatus = "available" | "reserved" | "claimed";
 
+export type ClaimStatus =
+  | "pending"
+  | "approved"
+  | "completed"
+  | "rejected"
+  | "cancelled";
+
 export interface Profile {
   id: string;
   first_name: string;
@@ -16,7 +23,7 @@ export interface Claim {
   id: number;
   item_id: number;
   user_id: string;
-  status: string;
+  status: ClaimStatus;
   created_at: string;
   items: Item;
 }

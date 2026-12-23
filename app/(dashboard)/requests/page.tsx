@@ -5,26 +5,91 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import Image from "next/image";
 import StatusBadge from "@/components/ui/status-badge";
-import { MapPin, Inbox, CheckCircle2, XCircle } from "lucide-react";
+import {
+  Ban,
+  CheckCircle2,
+  Gift,
+  Inbox,
+  MapPin,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
 import ApproveRejectButton from "@/components/claimrequest/approval-button";
 import { getDateFromNow } from "@/lib/date";
 import BackButton from "@/components/ui/back-button";
 import MarkClaimButton from "@/components/claimrequest/markclaim-button";
+import type { ClaimStatus } from "@/components/types/item";
 
-type ClaimStatus = "approved" | "rejected" | "pending";
+type ClaimTab = {
+  status: ClaimStatus;
+  label: string;
+  empty: { icon: LucideIcon; iconClass: string; title: string; text: string };
+};
+
+const TABS: ClaimTab[] = [
+  {
+    status: "pending",
+    label: "Pending",
+    empty: {
+      icon: Inbox,
+      iconClass: "text-muted-foreground",
+      title: "Nothing pending",
+      text: "When neighbors request your items, their notes land here.",
+    },
+  },
+  {
+    status: "approved",
+    label: "Approved",
+    empty: {
+      icon: CheckCircle2,
+      iconClass: "text-primary",
+      title: "No approved requests",
+      text: "Approved claims will show up here, ready for handoff.",
+    },
+  },
+  {
+    status: "completed",
+    label: "Completed",
+    empty: {
+      icon: Gift,
+      iconClass: "text-primary",
+      title: "Nothing handed over yet",
+      text: "Items you have passed along will show up here.",
+    },
+  },
+  {
+    status: "rejected",
+    label: "Rejected",
+    empty: {
+      icon: XCircle,
+      iconClass: "text-muted-foreground",
+      title: "No rejected requests",
+      text: "Politely declined requests are kept here for your records.",
+    },
+  },
+  {
+    status: "cancelled",
+    label: "Cancelled",
+    empty: {
+      icon: Ban,
+      iconClass: "text-muted-foreground",
+      title: "No cancelled reservations",
+      text: "Reservations that ended without a handoff are kept here.",
+    },
+  },
+];
 
 export default async function Request({
   searchParams,
 }: {
-  searchParams: { status?: string };
+  searchParams: Promise<{ status?: string }>;
 }) {
   const supabase = await createClient();
   const user = await requireUser();
   const params = await searchParams;
-  const status: ClaimStatus =
-    params.status === "approved" || params.status === "rejected"
-      ? params.status
-      : "pending";
+  const { status, empty } =
+    TABS.find((tab) => tab.status === params.status) ?? TABS[0];
+  const EmptyIcon = empty.icon;
 
   const { data } = await supabase
     .from("claims")
@@ -53,56 +118,24 @@ export default async function Request({
         </div>
 
         <Tabs value={status} className="mt-8">
-          <TabsList className="w-full">
-            <TabsTrigger value="pending" asChild>
-              <Link href="/requests?status=pending">Pending</Link>
-            </TabsTrigger>
-            <TabsTrigger value="approved" asChild>
-              <Link href="/requests?status=approved">Approved</Link>
-            </TabsTrigger>
-            <TabsTrigger value="rejected" asChild>
-              <Link href="/requests?status=rejected">Rejected</Link>
-            </TabsTrigger>
+          <TabsList className="w-full justify-start overflow-x-auto">
+            {TABS.map((tab) => (
+              <TabsTrigger key={tab.status} value={tab.status} asChild>
+                <Link href={`/requests?status=${tab.status}`}>{tab.label}</Link>
+              </TabsTrigger>
+            ))}
           </TabsList>
         </Tabs>
 
         {data && data.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center mt-10">
             <div className="h-16 w-16 rounded-full bg-secondary/60 flex items-center justify-center mb-5">
-              {status === "pending" && (
-                <Inbox className="text-muted-foreground" size={28} />
-              )}
-              {status === "approved" && (
-                <CheckCircle2 className="text-primary" size={28} />
-              )}
-              {status === "rejected" && (
-                <XCircle className="text-muted-foreground" size={28} />
-              )}
+              <EmptyIcon className={empty.iconClass} size={28} />
             </div>
-            {status === "pending" && (
-              <>
-                <h3 className="font-serif text-2xl">Nothing pending</h3>
-                <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                  When neighbors request your items, their notes land here.
-                </p>
-              </>
-            )}
-            {status === "approved" && (
-              <>
-                <h3 className="font-serif text-2xl">No approved requests</h3>
-                <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                  Approved claims will show up here, ready for handoff.
-                </p>
-              </>
-            )}
-            {status === "rejected" && (
-              <>
-                <h3 className="font-serif text-2xl">No rejected requests</h3>
-                <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                  Politely declined requests are kept here for your records.
-                </p>
-              </>
-            )}
+            <h3 className="font-serif text-2xl">{empty.title}</h3>
+            <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+              {empty.text}
+            </p>
           </div>
         )}
 
@@ -154,21 +187,19 @@ export default async function Request({
                     {claim.status === "pending" && (
                       <ApproveRejectButton data={claim} />
                     )}
-                    {claim.status === "approved" &&
-                      claim.items.status === "reserved" && (
-                        <MarkClaimButton data={claim} />
-                      )}
-                    {claim.status === "approved" &&
-                      claim.items.status === "claimed" && (
-                        <div className="py-3 px-4 rounded-lg bg-primary/8 border border-primary/20 text-center">
-                          <p className="font-serif text-base text-primary">
-                            Passed along successfully
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            This item has found a new home.
-                          </p>
-                        </div>
-                      )}
+                    {claim.status === "approved" && (
+                      <MarkClaimButton data={claim} />
+                    )}
+                    {claim.status === "completed" && (
+                      <div className="py-3 px-4 rounded-lg bg-primary/8 border border-primary/20 text-center">
+                        <p className="font-serif text-base text-primary">
+                          Passed along successfully
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          This item has found a new home.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
