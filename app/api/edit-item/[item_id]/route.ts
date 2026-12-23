@@ -1,4 +1,5 @@
 import { userRoute } from "@/lib/api/user-route";
+import { validateItemFields } from "@/lib/items/item-fields";
 import { saveItemImages } from "@/lib/items/item-images";
 import { loadEditableItem } from "@/lib/items/load-editable-item";
 
@@ -9,11 +10,8 @@ export const PATCH = userRoute<{ item_id: string }>(
     const { item } = loaded;
 
     const formData = await req.formData();
-    const title = formData.get("title") as string;
-    const description = formData.get("description") as string;
-    const category = formData.get("category") as string;
-    const city = formData.get("city") as string;
-    const barangay = formData.get("barangay") as string;
+    const checked = validateItemFields(Object.fromEntries(formData));
+    if (!checked.ok) return { ok: false, status: 400, error: checked.error };
     const files = formData.getAll("images").filter((f) => f instanceof File);
     const kept = formData
       .getAll("existingImages")
@@ -26,11 +24,7 @@ export const PATCH = userRoute<{ item_id: string }>(
         supabase
           .from("items")
           .update({
-            title,
-            description,
-            category,
-            city,
-            barangay,
+            ...checked.fields,
             images,
             updated_at: new Date(),
           })

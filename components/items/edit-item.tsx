@@ -4,7 +4,6 @@ import BackButton from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { ImageIcon, LoaderCircle, X } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
@@ -13,22 +12,22 @@ import { Item } from "../types/item";
 import { useRouter } from "next/navigation";
 import { findImageError, IMAGE_TYPES } from "@/lib/items/item-images";
 import { preparePhotos } from "@/lib/items/prepare-photos";
+import {
+  isCategory,
+  validateItemFields,
+  type ItemFieldErrors,
+  type ItemFields as ItemFieldValues,
+} from "@/lib/items/item-fields";
+import ItemFields from "@/components/items/item-fields";
 import { readError } from "@/lib/read-error";
-
-const VALIDATION = {
-  title: { min: 3, max: 100 },
-  description: { min: 10, max: 1000 },
-  category: { min: 2, max: 50 },
-  city: { min: 2, max: 50 },
-  barangay: { min: 2, max: 50 },
-};
 
 export default function EditItemForm({ item }: { item: Item }) {
   const router = useRouter();
   const [original] = useState(() => ({
     title: item.title,
     description: item.description,
-    category: item.category,
+    // An Item saved before the fixed list may need a new choice.
+    category: isCategory(item.category) ? item.category : "",
     city: item.city,
     barangay: item.barangay,
     images: item.images,
@@ -36,10 +35,12 @@ export default function EditItemForm({ item }: { item: Item }) {
 
   const [loading, setLoading] = useState(false);
   const [preparing, setPreparing] = useState(false);
+  const [errors, setErrors] = useState<ItemFieldErrors>({});
   const [form, setForm] = useState({
     title: item.title,
     description: item.description,
-    category: item.category,
+    // An Item saved before the fixed list may need a new choice.
+    category: isCategory(item.category) ? item.category : "",
     city: item.city,
     barangay: item.barangay,
   });
@@ -102,14 +103,9 @@ export default function EditItemForm({ item }: { item: Item }) {
     setPreviewUrls(updatedPreviewUrls);
   };
 
-  const handleFormChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    const { id, value } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [id]: value,
-    }));
+  const handleFieldChange = (name: keyof ItemFieldValues, value: string) => {
+    setForm((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -117,58 +113,10 @@ export default function EditItemForm({ item }: { item: Item }) {
     if (loading) return;
     setLoading(true);
 
-    // Field length validation
-    if (
-      form.title.length < VALIDATION.title.min ||
-      form.title.length > VALIDATION.title.max
-    ) {
-      toast.warning(
-        `Title must be ${VALIDATION.title.min}-${VALIDATION.title.max} characters`,
-      );
-      setLoading(false);
-      return;
-    }
-
-    if (
-      form.description.length < VALIDATION.description.min ||
-      form.description.length > VALIDATION.description.max
-    ) {
-      toast.warning(
-        `Description must be ${VALIDATION.description.min}-${VALIDATION.description.max} characters`,
-      );
-      setLoading(false);
-      return;
-    }
-
-    if (
-      form.category.length < VALIDATION.category.min ||
-      form.category.length > VALIDATION.category.max
-    ) {
-      toast.warning(
-        `Category must be ${VALIDATION.category.min}-${VALIDATION.category.max} characters`,
-      );
-      setLoading(false);
-      return;
-    }
-
-    if (
-      form.city.length < VALIDATION.city.min ||
-      form.city.length > VALIDATION.city.max
-    ) {
-      toast.warning(
-        `City must be ${VALIDATION.city.min}-${VALIDATION.city.max} characters`,
-      );
-      setLoading(false);
-      return;
-    }
-
-    if (
-      form.barangay.length < VALIDATION.barangay.min ||
-      form.barangay.length > VALIDATION.barangay.max
-    ) {
-      toast.warning(
-        `Barangay must be ${VALIDATION.barangay.min}-${VALIDATION.barangay.max} characters`,
-      );
+    const checked = validateItemFields(form);
+    if (!checked.ok) {
+      setErrors(checked.errors);
+      toast.warning(checked.error);
       setLoading(false);
       return;
     }
@@ -180,31 +128,10 @@ export default function EditItemForm({ item }: { item: Item }) {
       return;
     }
 
-    const requiredFields = [
-      "title",
-      "description",
-      "category",
-      "city",
-      "barangay",
-    ] as const;
-
-    for (const field of requiredFields) {
-      if (!form[field]?.toString().trim()) {
-        toast.warning(
-          `${field[0]?.toUpperCase() + field.slice(1)} is required`,
-        );
-        setLoading(false);
-        return;
-      }
-    }
-
     const formData = new FormData();
-    // formData.append("id", item.id);
-    formData.append("title", form.title);
-    formData.append("description", form.description);
-    formData.append("category", form.category);
-    formData.append("city", form.city);
-    formData.append("barangay", form.barangay);
+    for (const [name, value] of Object.entries(checked.fields)) {
+      formData.append(name, value);
+    }
     files.forEach((file) => {
       formData.append("images", file);
     });
@@ -247,68 +174,11 @@ export default function EditItemForm({ item }: { item: Item }) {
           </header>
 
           <div className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="title" className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                Title
-              </Label>
-              <Textarea
-                id="title"
-                className="resize-none h-12 bg-card"
-                value={form.title}
-                onChange={handleFormChange}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="description" className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                Description
-              </Label>
-              <Textarea
-                id="description"
-                className="h-32 resize-none bg-card"
-                value={form.description}
-                onChange={handleFormChange}
-                required
-              />
-            </div>
-            <div className="grid md:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="category" className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                  Category
-                </Label>
-                <Textarea
-                  id="category"
-                  className="h-12 resize-none bg-card"
-                  value={form.category}
-                  onChange={handleFormChange}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="city" className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                  City
-                </Label>
-                <Textarea
-                  id="city"
-                  className="h-12 resize-none bg-card"
-                  value={form.city}
-                  onChange={handleFormChange}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="barangay" className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                  Barangay
-                </Label>
-                <Textarea
-                  id="barangay"
-                  className="h-12 resize-none bg-card"
-                  value={form.barangay}
-                  onChange={handleFormChange}
-                  required
-                />
-              </div>
-            </div>
+            <ItemFields
+              values={form}
+              errors={errors}
+              onChange={handleFieldChange}
+            />
             <div className="space-y-2">
               <Label className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
                 Photos

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { CATEGORIES } from "@/lib/items/item-fields";
 import {
   Select,
   SelectContent,
@@ -22,16 +23,6 @@ import {
   SheetFooter,
 } from "@/components/ui/sheet";
 
-const CITIES = ["Seattle", "Portland", "Denver", "Austin", "Chicago"];
-const CATEGORIES = [
-  "Furniture",
-  "Electronics",
-  "Clothing",
-  "Books",
-  "Toys",
-  "Other",
-];
-
 export function ItemsFilter() {
   const pathname = usePathname();
   const router = useRouter();
@@ -41,18 +32,14 @@ export function ItemsFilter() {
 
   const [filters, setFilters] = useState({
     q: searchParams.get("q") || "",
-    city: searchParams.get("city") || "",
     category: searchParams.get("category") || "",
   });
 
-  const activeFilterCount = [filters.city, filters.category].filter(
-    Boolean,
-  ).length;
+  const activeFilterCount = filters.category ? 1 : 0;
 
   const applyFilters = () => {
     const params = new URLSearchParams();
     if (filters.q) params.set("q", filters.q);
-    if (filters.city) params.set("city", filters.city);
     if (filters.category) params.set("category", filters.category);
 
     startTransition(() => {
@@ -62,7 +49,7 @@ export function ItemsFilter() {
   };
 
   const clearFilters = () => {
-    setFilters({ q: "", city: "", category: "" });
+    setFilters({ q: "", category: "" });
     startTransition(() => {
       router.push(`${pathname}`);
     });
@@ -87,39 +74,23 @@ export function ItemsFilter() {
       {/* Desktop Filters */}
       <div className="hidden md:flex items-center gap-3">
         <Select
-          value={filters.city}
-          onValueChange={(value) => setFilters({ ...filters, city: value })}
-        >
-          <SelectTrigger className="w-32.5 bg-secondary/60 border border-border/40 rounded-md text-sm h-9">
-            <SelectValue placeholder="City" />
-          </SelectTrigger>
-          <SelectContent>
-            {CITIES.map((city) => (
-              <SelectItem key={city} value={city.toLowerCase()}>
-                {city}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
           value={filters.category}
           onValueChange={(value) => setFilters({ ...filters, category: value })}
         >
-          <SelectTrigger className="w-35 bg-secondary/60 border border-border/40 rounded-md text-sm h-9">
+          <SelectTrigger className="w-52 bg-secondary/60 border border-border/40 rounded-md text-sm h-9">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
-            {CATEGORIES.map((category) => (
-              <SelectItem key={category} value={category.toLowerCase()}>
-                {category}
+            {CATEGORIES.map(({ code, label }) => (
+              <SelectItem key={code} value={code}>
+                {label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
 
         <div className="flex items-center gap-2 ml-auto">
-          {(filters.q || filters.city || filters.category) && (
+          {(filters.q || filters.category) && (
             <Button
               variant="ghost"
               size="sm"
@@ -181,29 +152,6 @@ export function ItemsFilter() {
                   className="pl-11 bg-secondary/60 border border-border/40 rounded-md text-sm"
                 />
               </div>
-              {/* City */}
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                  City
-                </label>
-                <Select
-                  value={filters.city}
-                  onValueChange={(value) =>
-                    setFilters({ ...filters, city: value })
-                  }
-                >
-                  <SelectTrigger className="w-full bg-secondary/60 border border-border/40 rounded-md h-11">
-                    <SelectValue placeholder="Select city" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CITIES.map((city) => (
-                      <SelectItem key={city} value={city.toLowerCase()}>
-                        {city}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
               {/* Category */}
               <div className="space-y-2">
                 <label className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
@@ -219,9 +167,9 @@ export function ItemsFilter() {
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CATEGORIES.map((category) => (
-                      <SelectItem key={category} value={category.toLowerCase()}>
-                        {category}
+                    {CATEGORIES.map(({ code, label }) => (
+                      <SelectItem key={code} value={code}>
+                        {label}
                       </SelectItem>
                     ))}
                   </SelectContent>
