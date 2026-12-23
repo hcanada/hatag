@@ -2,7 +2,7 @@
 -- (ADR 0001), and can still write an Item's descriptive fields.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(22);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'owner@test.local', '{"firstname":"owner","lastname":"test"}'),
@@ -17,7 +17,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 set local role authenticated;
 
 select throws_ok($$update public.items set status = 'claimed' where id = 9001$$, '42501', null, 'cannot write items.status');
-select throws_ok($$update public.items set claimed_by = null where id = 9001$$, '42501', null, 'cannot write items.claimed_by');
+select hasnt_column('public', 'items', 'claimed_by', 'an Item does not say who it is for, because everyone can read it');
 select throws_ok($$update public.items set deleted_at = now() where id = 9001$$, '42501', null, 'cannot write items.deleted_at');
 select throws_ok($$update public.items set user_id = user_id where id = 9001$$, '42501', null, 'cannot write items.user_id');
 select throws_ok($$delete from public.items where id = 9001$$, '42501', null, 'cannot delete an Item row');
@@ -59,6 +59,10 @@ select throws_ok(
 select is((select count(*)::int from public.claims), 1, 'a Claimant can still read their own Claims');
 update public.items set title = 'changed' where id = 9001;
 select is((select title from public.items where id = 9001), 'big chair', 'cannot edit someone else''s Item');
+
+-- Someone else, who must not learn who claimed the Item
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select is((select count(*)::int from public.claims), 0, 'other users cannot see who claimed an Item');
 
 -- A visitor
 reset role;

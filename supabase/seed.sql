@@ -7,10 +7,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('10000000-0000-0000-0000-000000000003', 'liza@example.test', '{"firstname":"liza","lastname":"cruz"}');
 
 with new_items as (
-  insert into public.items (user_id, title, description, category, images, city, barangay, status, claimed_by) values
-    ('10000000-0000-0000-0000-000000000001', 'Wooden chair', 'Sturdy, with a few scratches.', 'furniture', '{/pfp.jpeg}', 'Quezon City', 'Commonwealth', 'available', null),
-    ('10000000-0000-0000-0000-000000000001', 'Grade 4 textbooks', 'Math and science, lightly used.', 'books', '{/pfp.jpeg}', 'Quezon City', 'Commonwealth', 'reserved', '10000000-0000-0000-0000-000000000002'),
-    ('10000000-0000-0000-0000-000000000001', 'Desk fan', 'Works well on all three speeds.', 'electronics', '{/pfp.jpeg}', 'Quezon City', 'Commonwealth', 'claimed', '10000000-0000-0000-0000-000000000003')
+  insert into public.items (user_id, title, description, category, images, city, barangay, status) values
+    ('10000000-0000-0000-0000-000000000001', 'Wooden chair', 'Sturdy, with a few scratches.', 'furniture', '{/pfp.jpeg}', 'Quezon City', 'Commonwealth', 'available'),
+    ('10000000-0000-0000-0000-000000000001', 'Grade 4 textbooks', 'Math and science, lightly used.', 'books', '{/pfp.jpeg}', 'Quezon City', 'Commonwealth', 'reserved'),
+    ('10000000-0000-0000-0000-000000000001', 'Desk fan', 'Works well on all three speeds.', 'electronics', '{/pfp.jpeg}', 'Quezon City', 'Commonwealth', 'claimed')
   returning id, title
 )
 insert into public.claims (item_id, user_id, status)

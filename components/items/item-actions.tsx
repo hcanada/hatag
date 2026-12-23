@@ -91,9 +91,7 @@ export default function ItemActions({ itemId, view }: ItemActionsProps) {
           <Notice tone="good" title="Reserved for you">
             The owner approved your claim.
           </Notice>
-          {view.claimId !== null && (
-            <WithdrawButton claimId={view.claimId} isReserved />
-          )}
+          <WithdrawButton claimId={view.claimId} isReserved />
         </div>
       );
     case "reserved-for-other":
