@@ -1,7 +1,7 @@
 "use client";
+import PasswordField from "@/components/auth/password-field";
 import { FormField } from "@/components/items/form-field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   changePassword,
   type PasswordErrors,
@@ -59,9 +59,8 @@ export default function ChangePassword({ email }: { email: string }) {
       />
       {FIELDS.map(({ name, label, fill }) => (
         <FormField key={name} name={name} label={label} error={errors[name]}>
-          <Input
+          <PasswordField
             id={name}
-            type="password"
             autoComplete={fill}
             value={form[name]}
             onChange={({ target }) => {

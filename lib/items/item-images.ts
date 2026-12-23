@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // The bucket and its insert policy enforce type, size and folder again.
 
 const BUCKET = "items";
-const MAX_IMAGES = 5;
+export const MAX_IMAGES = 5;
 const MAX_SIZE_MB = 10;
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -20,8 +20,8 @@ export const IMAGE_TYPES = Object.keys(EXTENSIONS).join(",");
 /** Returns why these images are not allowed on one Item, or null. */
 export function findImageError(files: File[], keptCount = 0): string | null {
   const count = files.length + keptCount;
-  if (count === 0) return "At least one image is required";
-  if (count > MAX_IMAGES) return `Maximum ${MAX_IMAGES} images allowed`;
+  if (count === 0) return "Add at least one photo";
+  if (count > MAX_IMAGES) return `You can add up to ${MAX_IMAGES} photos`;
 
   for (const file of files) {
     if (!Object.hasOwn(EXTENSIONS, file.type)) {

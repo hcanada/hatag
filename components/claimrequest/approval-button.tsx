@@ -4,7 +4,9 @@ import { announceClaimDecided } from "../layout/NavBarMenu";
 import { Button } from "../ui/button";
 import { toast } from "sonner";
 import { useState, useTransition } from "react";
-import { Claim } from "../types/item";
+import { chatPath } from "@/lib/chats/chats";
+import Link from "next/link";
+import type { Claim, Profile } from "../types/item";
 import { send } from "@/lib/api/send";
 import {
   Dialog,
@@ -19,7 +21,7 @@ const ACTIONS = {
     busy: "Approving...",
     done: "Claim approved!",
     description:
-      "The item is reserved. Other pending claims on it were rejected.",
+      "The item is reserved. Message them to agree on when and where to meet.",
   },
   rejected: {
     busy: "Rejecting...",
@@ -29,7 +31,7 @@ const ACTIONS = {
 };
 
 interface ApproveRejectButtonProps {
-  data: Claim;
+  data: Claim & { profiles: Pick<Profile, "username"> };
 }
 export default function ApproveRejectButton({
   data,
@@ -51,7 +53,15 @@ export default function ApproveRejectButton({
       if (result.ok) {
         toast.success(ACTIONS[action].done, {
           description: ACTIONS[action].description,
-          duration: 5000,
+          duration: action === "approved" ? 10_000 : 5000,
+          // The Claim moves to another tab, and its Message button with it.
+          action: action === "approved" && (
+            <Button size="sm" className="ml-auto" asChild>
+              <Link href={chatPath(data.profiles.username, data.item_id)}>
+                Message
+              </Link>
+            </Button>
+          ),
         });
       } else {
         toast.error(result.error, { duration: 5000 });

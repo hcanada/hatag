@@ -218,7 +218,14 @@ export default async function Request({
                     </div>
                   </Link>
                   <div className="px-5 pb-5 space-y-2">
+                    {claim.status === "approved" && (
+                      <p className="pb-1 text-sm text-muted-foreground">
+                        Message them to agree on when and where to meet. After
+                        the hand-over, mark the item as claimed.
+                      </p>
+                    )}
                     <MessageButton
+                      isNextStep={claim.status === "approved"}
                       username={claim.profiles.username}
                       itemId={
                         claim.items.deleted_at ? undefined : claim.items.id

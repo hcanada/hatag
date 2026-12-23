@@ -77,7 +77,11 @@ export default function SearchSelect({
         className="w-(--radix-popover-trigger-width) min-w-56 p-0"
       >
         <Command filter={match}>
-          <CommandInput placeholder="Type to search..." />
+          {/* An iPhone zooms in on a field with text under 16px. */}
+          <CommandInput
+            placeholder="Type to search..."
+            className="text-base md:text-sm"
+          />
           <CommandList>
             <CommandEmpty>No match found.</CommandEmpty>
             {options.map(({ code, name }) => (

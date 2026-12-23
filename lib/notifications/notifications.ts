@@ -139,7 +139,7 @@ export function describeNotification(
     }
     case "claim_approved":
       return {
-        parts: [{ text: "Your claim on " }, title, { text: " was approved" }],
+        parts: [{ text: "Your claim on " }, title, { text: " was approved. Message the owner to arrange the pickup." }],
         href: itemPage,
       };
     case "claim_rejected":

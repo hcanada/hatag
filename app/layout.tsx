@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DM_Serif_Display, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import BottomBar from "@/components/layout/bottom-bar";
@@ -34,6 +34,16 @@ export const metadata: Metadata = {
   description: "Share and receive freely in your community.",
   openGraph: { siteName: "Hatag", type: "website" },
   twitter: { card: "summary_large_image" },
+  // Under the icon on an iPhone's home screen.
+  appleWebApp: { title: "Hatag" },
+};
+
+// The colour around the page on a phone. The same as --background.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f9f4ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#130e0c" },
+  ],
 };
 
 export default function RootLayout({
@@ -61,7 +71,13 @@ export default function RootLayout({
             <Footer />
             <BottomBar />
             {/* Above the bottom bar on a phone. */}
-            <Toaster closeButton richColors mobileOffset={{ bottom: 80 }} />
+            <Toaster
+              closeButton
+              richColors
+              mobileOffset={{ bottom: 80 }}
+              // It brings its own font otherwise.
+              style={{ fontFamily: "inherit" }}
+            />
           </div>
         </ThemeProvider>
       </body>

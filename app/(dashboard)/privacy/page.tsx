@@ -145,8 +145,10 @@ export default function Privacy() {
       <LegalSection title="Cookies">
         <p>
           We use cookies only to keep you logged in. Your browser also remembers
-          whether you chose light or dark mode. There are no advertising or
-          tracking cookies.
+          whether you chose light or dark mode, and what you typed into an item
+          that you did not post yet, without its photos. That text stays on your
+          device until you post the item, start over or log out. There are no
+          advertising or tracking cookies.
         </p>
       </LegalSection>
 

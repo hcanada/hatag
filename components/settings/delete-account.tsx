@@ -1,4 +1,5 @@
 "use client";
+import PasswordField from "@/components/auth/password-field";
 import { FormField } from "@/components/items/form-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,8 +12,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { checkCurrentPassword } from "@/lib/auth/password";
+import { clearDrafts } from "@/lib/items/item-draft";
 import { readError } from "@/lib/read-error";
 import { createClient } from "@/lib/supabase/client";
 import { useState } from "react";
@@ -54,6 +55,7 @@ function DeleteAccountForm({ email }: { email: string }) {
         setDeleting(false);
         return;
       }
+      clearDrafts();
       // Only clears this browser: the account is gone already.
       await auth.signOut({ scope: "local" });
       // A full page load, so that nothing of the account stays on screen.
@@ -94,9 +96,8 @@ function DeleteAccountForm({ email }: { email: string }) {
         hidden
       />
       <FormField name="delete-password" label="Your password" error={error}>
-        <Input
+        <PasswordField
           id="delete-password"
-          type="password"
           autoComplete="current-password"
           value={password}
           onChange={({ target }) => {

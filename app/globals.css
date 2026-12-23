@@ -161,9 +161,18 @@
        with a scrollbar. */
     scrollbar-gutter: stable;
   }
-  /* The gutter is there already, so a dialog must not make room for it again. */
+  /* The gutter stays while a dialog is open, so the dialog must not make room
+     for the scrollbar again. */
   body[data-scroll-locked] {
     margin-right: 0 !important;
+  }
+  /* A dialog cannot cover the gutter. Dim it like the rest of the page. */
+  html:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"]) {
+    background: color-mix(in srgb, var(--background), black 50%);
+  }
+  /* The photos hide the whole page, so here it may move. */
+  html:has([data-photo-viewer]) {
+    scrollbar-gutter: auto;
   }
   /* Set through the utilities: next/font defines its variables on <body>, so
      var(--font-sans) from the theme is empty here. */

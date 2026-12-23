@@ -7,6 +7,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import PasswordField from "@/components/auth/password-field";
 import { Input } from "@/components/ui/input";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { loginError } from "@/lib/auth/login-error";
@@ -108,6 +109,7 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                 <FieldLabel htmlFor="firstname">First Name</FieldLabel>
                 <Input
                   id="firstname"
+                  autoComplete="given-name"
                   type="text"
                   placeholder="John"
                   value={firstname}
@@ -122,6 +124,7 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                 <FieldLabel htmlFor="lastname">Last Name</FieldLabel>
                 <Input
                   id="lastname"
+                  autoComplete="family-name"
                   type="text"
                   placeholder="Doe"
                   value={lastname}
@@ -138,6 +141,7 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
               <Input
                 id="email"
                 type="email"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.currentTarget.value)}
                 placeholder="johndoe@example.com"
@@ -146,9 +150,9 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
             </Field>
             <Field>
               <FieldLabel htmlFor="password">Password</FieldLabel>
-              <Input
+              <PasswordField
                 id="password"
-                type="password"
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.currentTarget.value)}
                 required
@@ -159,9 +163,9 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
               <FieldLabel htmlFor="confirm-password">
                 Confirm Password
               </FieldLabel>
-              <Input
+              <PasswordField
                 id="confirm-password"
-                type="password"
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.currentTarget.value)}
                 required

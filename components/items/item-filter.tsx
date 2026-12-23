@@ -3,7 +3,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { CATEGORIES } from "@/lib/items/item-fields";
 import LocationFilter from "@/components/places/location-filter";
@@ -43,54 +43,62 @@ export function ItemsFilter() {
   ).length;
   const canClear = Boolean(filters.q) || activeFilterCount > 0;
 
-  const applyFilters = () => {
-    const params = new URLSearchParams();
-    if (filters.q) params.set("q", filters.q);
-    if (filters.category) params.set("category", filters.category);
-    if (filters.province) params.set("province", filters.province);
-    if (filters.city) params.set("city", filters.city);
-
-    startTransition(() => {
-      router.push(`${pathname}?${params.toString()}`);
-    });
+  /** Shows the results of these filters. */
+  const apply = (next: typeof filters) => {
+    setFilters(next);
     setOpen(false);
+    const params = new URLSearchParams(
+      Object.entries(next).filter(([, value]) => value),
+    );
+    startTransition(() => router.push(`${pathname}?${params}`));
   };
-
-  const clearFilters = () => {
-    setFilters({ q: "", category: "", province: "", city: "" });
-    startTransition(() => {
-      router.push(`${pathname}`);
-    });
-    setOpen(false);
-  };
+  const clearFilters = () =>
+    apply({ q: "", category: "", province: "", city: "" });
 
   return (
     <div className="flex w-full flex-wrap items-center gap-3 md:w-auto md:flex-nowrap">
       {/* Search Bar - Always Visible */}
-      <div className="relative w-full md:w-auto">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <form
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          apply(filters);
+        }}
+        className="relative w-full md:w-auto"
+      >
+        <button
+          type="submit"
+          aria-label="Search"
+          className="absolute inset-y-0 left-0 flex w-11 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          {isPending ? (
+            <LoaderCircle className="h-4 w-4 animate-spin" />
+          ) : (
+            <Search className="h-4 w-4" />
+          )}
+        </button>
         <Input
           type="search"
+          enterKeyHint="search"
           aria-label="Search for items"
           placeholder="Search for items..."
           value={filters.q}
           onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-          onKeyDown={(e) => e.key === "Enter" && applyFilters()}
-          className="pl-11 bg-secondary/60 border border-border/40 rounded-md text-sm h-9"
+          className="pl-11 bg-secondary/60 border border-border/40 rounded-md h-9"
         />
-      </div>
+      </form>
 
-      {/* Desktop Filters */}
+      {/* On a computer, each choice shows its results at once. */}
       <div className="hidden md:flex items-center gap-3">
         <LocationFilter
           province={filters.province}
           city={filters.city}
-          onChange={(place) => setFilters({ ...filters, ...place })}
+          onChange={(place) => apply({ ...filters, ...place })}
           className="w-40 bg-secondary/60 border-border/40 rounded-md h-9"
         />
         <Select
           value={filters.category}
-          onValueChange={(value) => setFilters({ ...filters, category: value })}
+          onValueChange={(category) => apply({ ...filters, category })}
         >
           <SelectTrigger className="w-44 bg-secondary/60 border border-border/40 rounded-md text-sm h-9">
             <SelectValue placeholder="Category" />
@@ -116,15 +124,6 @@ export function ItemsFilter() {
               Clear
             </Button>
           )}
-
-          <Button
-            onClick={applyFilters}
-            disabled={isPending}
-            size="sm"
-            className="rounded-md h-9 px-5"
-          >
-            {isPending ? "Searching..." : "Apply"}
-          </Button>
         </div>
       </div>
 
@@ -199,7 +198,7 @@ export function ItemsFilter() {
                 Clear all
               </Button>
               <Button
-                onClick={applyFilters}
+                onClick={() => apply(filters)}
                 disabled={isPending}
                 className="flex-1 rounded-md h-11"
               >

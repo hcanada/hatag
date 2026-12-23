@@ -89,7 +89,7 @@ export default function ItemActions({ itemId, view }: ItemActionsProps) {
       return (
         <div className="space-y-3">
           <Notice tone="good" title="Reserved for you">
-            The owner approved your claim.
+            Message the owner to agree on when and where to meet.
           </Notice>
           <WithdrawButton claimId={view.claimId} isReserved />
         </div>
