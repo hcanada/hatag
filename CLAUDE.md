@@ -35,11 +35,11 @@ app/
     privacy/        # Privacy policy
     terms/          # Terms
     u/[username]/   # Public profile
-  api/              # Route handlers (mutations; GET only for the two NavBar icons)
+  api/              # Route handlers (mutations; GET only for what the NavBar counts)
     upload-item/
     edit-item/[item_id]/
     delete-item/[item_id]/
-    claims/
+    claims/         # GET: Claims waiting for the user's decision; POST: send one
     requestclaim/
     notifications/  # GET: the bell's list; PATCH: mark as read
     messages/       # GET: unread Chats; POST: send; PATCH: mark as read
@@ -49,7 +49,8 @@ app/
     account/        # DELETE: the whole account
 components/
   ui/               # shadcn/ui primitives (do not edit manually — use `npx shadcn@latest add`)
-  layout/           # NavBar, BottomBar (phones), Footer, Wrapper, NavigationBar, skeletons, usePageShown()
+  layout/           # NavBar, BottomBar (phones), MAIN_LINKS for both, Footer, Wrapper, NavigationBar, skeletons, usePageShown(), useNavCount()
+  dashboard/        # The home page: for visitors, and MemberHome for users
   items/            # Item-related components
   places/           # Location picker and filter
   auth/             # Auth forms
@@ -123,7 +124,10 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Item form rules:** `validateItemFields` in `lib/items/item-fields.ts` checks every field except the photos. The upload form, the edit form and both route handlers use it; the server never trusts the form's own check.
 - **Categories:** The fixed list `CATEGORIES` in the same file, stored as short codes so labels can change. Show them with `categoryLabel`: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
 - **Item location:** Province → city → barangay, picked from official place data (PSGC, April 2024) in `lib/places/`, never from a live API. The forms send the city and barangay codes, and the server looks up the names. Items store both, because 114 city and town names are not unique; filter by code. Items from before the picker have no codes until they are edited. To update the data, follow `scripts/build-places.mjs`; the source package puts independent cities such as Cebu City under the wrong province, and the script corrects that. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
-- **Main links:** The NavBar has no room for them on a phone, so a new main link also needs a place in `components/layout/bottom-bar.tsx`. Link to login or sign-up with `authPath`, so people come back to where they were.
+- **Main links:** They are in `components/layout/main-links.ts`, for the NavBar and for the BottomBar on phones, which has no room for a fifth. Link to login or sign-up with `authPath`, so people come back to where they were.
+- **Page titles:** Every page exports `metadata` with a `title`, or its browser tab only says "Hatag".
+- **Fonts:** Use `font-serif` (headings) and `font-sans`. Never `var(--font-sans)` or `var(--font-serif)` in CSS: they are empty, because next/font defines its variables on `<body>`. DM Serif Display has one weight, so do not make it bold.
+- **Going back:** A page that people reach from a list starts with `<BackButton fallback="...">`. The fallback is for a link that was opened directly.
 - **Browse:** The Browse page and the home page list only Available Items. Reserved and Claimed Items still open from a direct link and show on their Owner's profile.
 - **Link previews:** An Item page's metadata (`itemPreview`) shows its photo, title, place and description in other apps. Never add the Owner's name to it. Other pages use `app/opengraph-image.tsx`.
 - **Profiles:** Users can change only their name and bio; the database grants nothing else. Usernames are fixed, because profile and Chat links use them.

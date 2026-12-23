@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Button } from "../ui/button";
 import StatusBadge from "../ui/status-badge";
 import { MapPin, Package } from "lucide-react";
 import Link from "next/link";
@@ -71,6 +72,11 @@ export default function ItemsList({ data, isFiltered }: ItemsListProps) {
               ? "Try another word, category or place."
               : "Check back soon — neighbors are always sharing something new."}
           </p>
+          <Button variant="outline" className="mt-6" asChild>
+            <Link href={isFiltered ? "/items" : "/upload"}>
+              {isFiltered ? "Clear search and filters" : "Post an item"}
+            </Link>
+          </Button>
         </div>
       )}
     </>

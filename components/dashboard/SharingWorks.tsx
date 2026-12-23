@@ -28,7 +28,7 @@ const project = [
 export default function Sharing() {
   return (
     <section className="border-t border-border/60 bg-secondary/30">
-      <Wrapper className="py-20 md:py-28">
+      <Wrapper className="py-16 md:py-20">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 mb-14">
           <div className="md:col-span-5 space-y-3">
             <div className="flex items-center gap-3">

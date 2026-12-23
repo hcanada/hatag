@@ -156,15 +156,32 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    /* Without this, everything moves sideways between a short page and one
+       with a scrollbar. */
+    scrollbar-gutter: stable;
+  }
+  /* The gutter is there already, so a dialog must not make room for it again. */
+  body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+  /* Set through the utilities: next/font defines its variables on <body>, so
+     var(--font-sans) from the theme is empty here. */
   body {
-    @apply bg-background text-foreground;
-    font-family: var(--font-sans);
+    @apply bg-background text-foreground font-sans;
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-serif);
-    letter-spacing: -0.02em;
+    @apply font-serif;
+    letter-spacing: -0.01em;
+  }
+  /* The font has one weight. Browsers would fake a bold one. */
+  h1,
+  h2,
+  h3,
+  .font-serif {
+    font-synthesis-weight: none;
   }
 
   ::selection {
@@ -174,14 +191,5 @@
   .dark ::selection {
     background: oklch(0.68 0.13 30 / 35%);
     color: oklch(0.93 0.01 60);
-  }
-}
-
-@layer utilities {
-  .font-serif {
-    font-family: var(--font-serif);
-  }
-  .font-sans {
-    font-family: var(--font-sans);
   }
 }

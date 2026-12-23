@@ -1,5 +1,10 @@
 import { userRoute } from "@/lib/api/user-route";
-import { sendClaim } from "@/lib/claims/claims";
+import { countWaitingClaims, sendClaim } from "@/lib/claims/claims";
+
+/** How many Claims wait for the user's decision, for the menu in the NavBar. */
+export const GET = userRoute(({ supabase, user }) =>
+  countWaitingClaims(supabase, user.id),
+);
 
 export const POST = userRoute(async ({ req, supabase }) => {
   const { item_id } = await req.json();

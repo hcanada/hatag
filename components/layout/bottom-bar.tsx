@@ -1,15 +1,8 @@
 "use client";
+import { isCurrentLink, MAIN_LINKS } from "@/components/layout/main-links";
 import { cn } from "@/lib/utils";
-import { CirclePlus, HandHeart, House, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-const LINKS = [
-  { href: "/", label: "Home", icon: House },
-  { href: "/items", label: "Browse", icon: Search },
-  { href: "/upload", label: "Post", icon: CirclePlus },
-  { href: "/my-claims", label: "My claims", icon: HandHeart },
-];
 
 /** The main links on a phone, where the NavBar has no room for them. */
 export default function BottomBar() {
@@ -26,8 +19,8 @@ export default function BottomBar() {
         className="fixed inset-x-0 bottom-0 z-40 md:hidden border-t border-border/60 bg-background/95 backdrop-blur-md"
       >
         <ul className="grid h-16 grid-cols-4">
-          {LINKS.map(({ href, label, icon: Icon }) => {
-            const isCurrent = pathname === href;
+          {MAIN_LINKS.map(({ href, label, icon: Icon }) => {
+            const isCurrent = isCurrentLink(href, pathname);
             return (
               <li key={href}>
                 <Link

@@ -14,8 +14,8 @@ export default function Homepage() {
         <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-accent/40 blur-3xl" />
       </div>
 
-      <Wrapper className="py-24 md:py-36">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-end">
+      <Wrapper className="py-10 md:py-20">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-end">
           <div className="md:col-span-8 space-y-6 text-pretty">
             <div className="flex items-center gap-3">
               <span className="h-px w-10 bg-primary" />
@@ -35,7 +35,7 @@ export default function Homepage() {
             </p>
           </div>
 
-          <div className="md:col-span-4 flex flex-col gap-3 md:items-end">
+          <div className="md:col-span-4 grid grid-cols-2 gap-3 md:flex md:flex-col md:items-end">
             <Link href="/upload" className="w-full md:w-auto">
               <Button size="lg" className="w-full md:w-auto group">
                 Post an item
@@ -48,7 +48,7 @@ export default function Homepage() {
                 variant="outline"
                 className="w-full md:w-auto"
               >
-                Browse the shelves
+                Browse items
               </Button>
             </Link>
           </div>

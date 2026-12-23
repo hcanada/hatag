@@ -1,9 +1,11 @@
 import MessageButton from "@/components/chats/message-button";
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth/get-user-server";
 import { createClient } from "@/lib/supabase/server";
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import StatusBadge from "@/components/ui/status-badge";
@@ -23,6 +25,8 @@ import { categoryLabel } from "@/lib/items/item-fields";
 import BackButton from "@/components/ui/back-button";
 import MarkClaimButton from "@/components/claimrequest/markclaim-button";
 import type { ClaimStatus } from "@/components/types/item";
+
+export const metadata: Metadata = { title: "Claims on my items" };
 
 type ClaimTab = {
   status: ClaimStatus;
@@ -153,6 +157,11 @@ export default async function Request({
             <p className="text-sm text-muted-foreground mt-1 max-w-sm">
               {empty.text}
             </p>
+            {status === "pending" && (
+              <Button className="mt-6" asChild>
+                <Link href="/upload">Post an item</Link>
+              </Button>
+            )}
           </div>
         )}
 

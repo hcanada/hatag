@@ -5,8 +5,9 @@ export default function Loading() {
   return (
     <main>
       <Wrapper className="max-w-7xl py-8 md:py-12">
+        <Skeleton className="mb-4 h-8 w-16" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-          <Skeleton className="lg:col-span-7 h-96 lg:h-[36rem] w-full rounded-xl" />
+          <Skeleton className="lg:col-span-7 h-72 sm:h-96 lg:h-[36rem] w-full rounded-xl" />
 
           <div className="lg:col-span-5 space-y-5">
             <div className="flex items-center gap-3">

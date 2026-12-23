@@ -5,6 +5,7 @@ import ItemActions from "@/components/items/item-actions";
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
 import ReportItemButton from "@/components/reports/report-item-button";
+import BackButton from "@/components/ui/back-button";
 import SafetyReminder from "@/components/ui/safety-reminder";
 import StatusBadge from "@/components/ui/status-badge";
 import { getCurrentUser } from "@/lib/auth/get-user-server";
@@ -14,6 +15,7 @@ import { itemPreview } from "@/lib/items/item-preview";
 import { loadItemView } from "@/lib/items/item-view";
 import { loadItem } from "@/lib/items/load-item";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 import { MapPin, Calendar } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -63,8 +65,11 @@ export default async function ItemPage({ params }: ItemPageProps) {
   return (
     <main>
       <Wrapper className="max-w-7xl py-8 md:py-12">
+        <div className="mb-4">
+          <BackButton fallback="/items" />
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-          <div className="lg:col-span-7 h-96 lg:h-[36rem]">
+          <div className="lg:col-span-7 h-72 sm:h-96 lg:h-[36rem]">
             <CarouselPhoto images={data.images} title={data.title} />
           </div>
 
@@ -96,12 +101,23 @@ export default async function ItemPage({ params }: ItemPageProps) {
             </div>
 
             <div className="mt-8">
-              <h2 className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground font-medium mb-3">
+              <h2 className="font-sans text-[10px] uppercase tracking-[0.25em] text-muted-foreground font-medium mb-3">
                 About this item
               </h2>
               <p className="text-sm leading-relaxed text-foreground/80 whitespace-pre-line">
                 {data.description}
               </p>
+            </div>
+
+            <div
+              className={cn(
+                "mt-8",
+                // On a phone, the button is always in sight, above the BottomBar.
+                (view.state === "can-claim" || view.state === "anonymous") &&
+                  "max-lg:sticky max-lg:bottom-0 max-md:bottom-16 max-lg:z-30 max-lg:-mx-6 max-lg:border-t max-lg:border-border/60 max-lg:bg-background/95 max-lg:px-6 max-lg:py-3 max-lg:backdrop-blur-md",
+              )}
+            >
+              <ItemActions itemId={data.id} view={view} />
             </div>
 
             <Link
@@ -136,10 +152,6 @@ export default async function ItemPage({ params }: ItemPageProps) {
             )}
 
             <SafetyReminder />
-
-            <div className="mt-6">
-              <ItemActions itemId={data.id} view={view} />
-            </div>
 
             {data.status !== "claimed" && (
               <div className="mt-3">
