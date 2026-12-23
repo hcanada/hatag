@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { readError } from "@/lib/read-error";
+import { send } from "@/lib/api/send";
 import { PERSON_REASONS } from "@/lib/reports/reports";
 import { Ban, EllipsisVertical, Flag } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -45,19 +45,17 @@ export default function ChatMenu({
 
   const setBlocked = async (blocked: boolean) => {
     setDialog(null);
-    const res = await fetch("/api/blocks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: other.id, blocked }),
+    // The menu is closed by now, so the progress shows in the toast.
+    const id = toast.loading(blocked ? "Blocking..." : "Unblocking...");
+    const result = await send("POST", "/api/blocks", {
+      user_id: other.id,
+      blocked,
     });
-    if (res.ok) {
-      toast.success(
-        blocked
-          ? `You blocked ${other.first_name}`
-          : `You unblocked ${other.first_name}`,
-      );
+    if (result.ok) {
+      const done = blocked ? "You blocked" : "You unblocked";
+      toast.success(`${done} ${other.first_name}`, { id });
     } else {
-      toast.error(await readError(res), { duration: 5000 });
+      toast.error(result.error, { id, duration: 5000 });
     }
     router.refresh();
   };

@@ -19,7 +19,7 @@ import {
   type ItemInputErrors,
 } from "@/lib/items/item-fields";
 import ItemFields from "@/components/items/item-fields";
-import { readError } from "@/lib/read-error";
+import { send } from "@/lib/api/send";
 
 export default function EditItemForm({ item }: { item: Item }) {
   const router = useRouter();
@@ -139,21 +139,15 @@ export default function EditItemForm({ item }: { item: Item }) {
       formData.append("existingImages", existingFile);
     });
 
-    const res = await fetch(`/api/edit-item/${item.id}`, {
-      method: "PATCH",
-      body: formData,
-    });
-    if (res.ok) {
-      toast.success("Item edited successfully");
+    const result = await send("PATCH", `/api/edit-item/${item.id}`, formData);
+    if (!result.ok) {
       setLoading(false);
-      router.push(`/items/${item.id}`);
-    } else {
-      toast.error(await readError(res), {
-        duration: 5000,
-      });
-      setLoading(false);
+      toast.error(result.error, { duration: 5000 });
       return;
     }
+    toast.success("Item edited successfully");
+    // Stays "Saving..." until the Item's page shows.
+    router.push(`/items/${item.id}`);
   }
 
   return (

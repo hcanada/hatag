@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
+import { loginError } from "@/lib/auth/login-error";
 import { authPath, safeRedirect } from "@/lib/auth/safe-redirect";
 import { MIN_AGE } from "@/lib/legal/legal";
 import {
@@ -19,7 +20,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
@@ -29,54 +30,51 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
   const supabase = createClient();
   const route = useRouter();
   const [username, setUsername] = useState("");
-  const [loading, setLoading] = useState(false);
+  // Until the next page shows.
+  const [isPending, startTransition] = useTransition();
   const [firstname, setFirstname] = useState("");
   const [lastname, setLastname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-
-    if (loading) return;
-    setLoading(true);
+    if (isPending) return;
 
     if (password !== confirmPassword) {
       toast.warning("Passwords do not match");
-      setLoading(false);
       return;
     }
     if (!firstname.trim()) {
       toast.warning("First name is required");
-      setLoading(false);
       return;
     }
     if (!lastname.trim()) {
       toast.warning("Last name is required");
-      setLoading(false);
       return;
     }
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          firstname: firstname.trim(),
-          lastname: lastname.trim(),
+    startTransition(async () => {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            firstname: firstname.trim(),
+            lastname: lastname.trim(),
+          },
         },
-      },
+      });
+      if (error) {
+        toast.error(loginError(error));
+        return;
+      }
+      startTransition(() => {
+        route.push(redirectTo);
+        route.refresh();
+      });
     });
-    if (error) {
-      toast.error(error.message);
-      console.error(error.message);
-      setLoading(false);
-      return;
-    }
-    setLoading(false);
-    route.push(redirectTo);
-    route.refresh();
   };
 
   return (
@@ -185,8 +183,8 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                   </Link>
                   .
                 </FieldDescription>
-                <Button type="submit" disabled={loading}>
-                  {loading ? "Creating Account..." : "Create Account"}
+                <Button type="submit" disabled={isPending}>
+                  {isPending ? "Creating Account..." : "Create Account"}
                 </Button>
                 <FieldDescription className="px-6 text-center">
                   Already have an account?{" "}

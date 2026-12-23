@@ -100,7 +100,7 @@ export default async function MyClaims() {
 function ClaimCard({ claim }: { claim: MyClaim }) {
   return (
     <>
-      <div className="relative h-60 w-full overflow-hidden">
+      <div className="relative h-60 w-full overflow-hidden bg-secondary/60">
         {claim.item_image ? (
           <Image
             src={claim.item_image}

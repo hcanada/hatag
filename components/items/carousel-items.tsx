@@ -22,6 +22,7 @@ export default function CarouselPhoto({ images, title }: CarouselPhotoProps) {
                 src={image}
                 alt={title}
                 fill
+                sizes="(min-width: 1024px) 58vw, 100vw"
                 className="object-cover"
               />
             </CarouselItem>

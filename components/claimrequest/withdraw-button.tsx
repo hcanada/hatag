@@ -8,9 +8,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { readError } from "@/lib/read-error";
+import { send } from "@/lib/api/send";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 type WithdrawButtonProps = {
@@ -26,24 +26,21 @@ export default function WithdrawButton({
 }: WithdrawButtonProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [sending, setSending] = useState(false);
+  // Until the page shows the result.
+  const [isPending, startTransition] = useTransition();
 
-  const handleWithdraw = async () => {
+  const handleWithdraw = () => {
     setOpen(false);
-    setSending(true);
-    const res = await fetch("/api/requestclaim", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: claimId, action: "withdraw" }),
+    startTransition(async () => {
+      const result = await send("POST", "/api/requestclaim", {
+        id: claimId,
+        action: "withdraw",
+      });
+      if (result.ok) toast.success("Claim withdrawn", { duration: 5000 });
+      else toast.error(result.error, { duration: 5000 });
+      // Shows the new state, also when the owner was faster.
+      startTransition(() => router.refresh());
     });
-    if (res.ok) {
-      toast.success("Claim withdrawn", { duration: 5000 });
-    } else {
-      toast.error(await readError(res), { duration: 5000 });
-    }
-    setSending(false);
-    // Shows the new state, also when the owner was faster.
-    router.refresh();
   };
 
   return (
@@ -52,9 +49,9 @@ export default function WithdrawButton({
         variant="outline"
         className="w-full"
         onClick={() => setOpen(true)}
-        disabled={sending}
+        disabled={isPending}
       >
-        {sending ? "Withdrawing..." : "Withdraw claim"}
+        {isPending ? "Withdrawing..." : "Withdraw claim"}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">

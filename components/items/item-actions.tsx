@@ -11,12 +11,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { ItemView } from "@/lib/items/item-view";
-import { readError } from "@/lib/read-error";
+import { send } from "@/lib/api/send";
 import { cn } from "@/lib/utils";
 import { Edit, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 type ItemActionsProps = { itemId: number; view: ItemView };
@@ -154,29 +154,25 @@ function LogInToClaim() {
 
 function SendClaim({ itemId }: { itemId: number }) {
   const router = useRouter();
-  const [sending, setSending] = useState(false);
+  // Until the page shows the result.
+  const [isPending, startTransition] = useTransition();
 
-  const handleClaim = async () => {
-    setSending(true);
-    const res = await fetch("/api/claims", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ item_id: itemId }),
+  const handleClaim = () =>
+    startTransition(async () => {
+      const result = await send("POST", "/api/claims", { item_id: itemId });
+      if (!result.ok) toast.error(result.error, { duration: 5000 });
+      // Shows the new state, also when someone else was faster.
+      startTransition(() => router.refresh());
     });
-    if (!res.ok) toast.error(await readError(res), { duration: 5000 });
-    setSending(false);
-    // Shows the new state, also when someone else was faster.
-    router.refresh();
-  };
 
   return (
     <Button
       onClick={handleClaim}
-      disabled={sending}
+      disabled={isPending}
       size="lg"
       className="w-full"
     >
-      {sending ? "Sending..." : "Claim this item"}
+      {isPending ? "Sending..." : "Claim this item"}
     </Button>
   );
 }
@@ -191,21 +187,26 @@ function DeleteButton({
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
-  const handleDelete = async () => {
+  // Until the next page shows.
+  const [isPending, startTransition] = useTransition();
+
+  const handleDelete = () => {
     setOpen(false);
-    const res = await fetch(`/api/delete-item/${itemId}`, { method: "POST" });
-    if (!res.ok) {
-      toast.error(await readError(res), { duration: 5000 });
-      router.refresh();
-      return;
-    }
-    toast.success(
-      isReserved
-        ? "Item deleted. The reservation was cancelled."
-        : "Item deleted. Any pending claims were rejected.",
-    );
-    // The Item's own page is a 404 from now on.
-    router.replace("/profile");
+    startTransition(async () => {
+      const result = await send("POST", `/api/delete-item/${itemId}`);
+      if (!result.ok) {
+        toast.error(result.error, { duration: 5000 });
+        startTransition(() => router.refresh());
+        return;
+      }
+      toast.success(
+        isReserved
+          ? "Item deleted. The reservation was cancelled."
+          : "Item deleted. Any pending claims were rejected.",
+      );
+      // The Item's own page is a 404 from now on.
+      startTransition(() => router.replace("/profile"));
+    });
   };
 
   return (
@@ -214,9 +215,10 @@ function DeleteButton({
         variant="outline"
         className="flex-1 text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30"
         onClick={() => setOpen(true)}
+        disabled={isPending}
       >
         <Trash2 className="h-4 w-4" />
-        Delete
+        {isPending ? "Deleting..." : "Delete"}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">

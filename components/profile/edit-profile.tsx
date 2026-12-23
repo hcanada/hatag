@@ -13,7 +13,7 @@ import {
   type ProfileInput,
   type ProfileInputErrors,
 } from "@/lib/profile/profile-fields";
-import { readError } from "@/lib/read-error";
+import { send } from "@/lib/api/send";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -58,25 +58,17 @@ export default function EditProfileForm({ profile }: EditProfileFormProps) {
     }
 
     setSaving(true);
-    try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) {
-        toast.error(await readError(res), { duration: 5000 });
-        return;
-      }
-      toast.success("Profile saved");
-      router.push(`/u/${encodeURIComponent(profile.username)}`);
-      // The name also shows in the nav bar.
-      router.refresh();
-    } catch {
-      toast.error("Your changes were not saved. Check your connection.");
-    } finally {
+    const result = await send("PATCH", "/api/profile", form);
+    if (!result.ok) {
       setSaving(false);
+      toast.error(result.error, { duration: 5000 });
+      return;
     }
+    toast.success("Profile saved");
+    // Stays "Saving..." until the profile shows.
+    router.push(`/u/${encodeURIComponent(profile.username)}`);
+    // The name also shows in the nav bar.
+    router.refresh();
   };
 
   return (

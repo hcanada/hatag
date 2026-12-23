@@ -3,8 +3,9 @@
 import { toast } from "sonner";
 import { Button } from "../ui/button";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Claim } from "../types/item";
+import { send } from "@/lib/api/send";
 import {
   Dialog,
   DialogClose,
@@ -13,53 +14,51 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+const ACTIONS = {
+  claimed: {
+    busy: "Saving...",
+    done: "Item marked as claimed",
+    description: undefined,
+  },
+  cancel: {
+    busy: "Cancelling...",
+    done: "Reservation cancelled",
+    description: "The item is available again.",
+  },
+};
+
 interface ApproveRejectButtonProps {
   data: Claim;
 }
 export default function MarkClaimButton({ data }: ApproveRejectButtonProps) {
   const router = useRouter();
-  const [loading, setLoading] = useState("");
+  const [action, setAction] = useState<keyof typeof ACTIONS>("claimed");
+  // Until the page shows the result.
+  const [isPending, startTransition] = useTransition();
   const [openClaimed, setOpenClaimed] = useState(false);
   const [openCancel, setOpenCancel] = useState(false);
 
-  const handleClick = async (action: string) => {
-    setLoading(action);
-    const res = await fetch("/api/requestclaim", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
+  const handleClick = (action: keyof typeof ACTIONS) => {
+    setAction(action);
+    startTransition(async () => {
+      const result = await send("POST", "/api/requestclaim", {
         id: data.id,
         action,
-      }),
-    });
-
-    if (res.ok) {
-      const result = await res.json();
-
-      if (result.action === "claimed") {
-        toast.success("Item marked as claimed", {
-          duration: 5000,
-        });
-      } else if (result.action === "cancel") {
-        toast.error("Reservation cancelled", {
-          description: "Item is available again",
+      });
+      if (result.ok) {
+        toast.success(ACTIONS[action].done, {
+          description: ACTIONS[action].description,
           duration: 5000,
         });
       } else {
-        toast.warning("Something went wrong!", {
-          duration: 5000,
-        });
+        toast.error(result.error, { duration: 5000 });
       }
-      setLoading("");
-      router.refresh();
-    } else {
-      const result = await res.json();
-      toast.error(result.error, {
-        duration: 5000,
-      });
-      setLoading("");
-    }
+      startTransition(() => router.refresh());
+    });
   };
+
+  const label = (name: keyof typeof ACTIONS, text: string) =>
+    isPending && action === name ? ACTIONS[name].busy : text;
 
   return (
     <>
@@ -67,17 +66,17 @@ export default function MarkClaimButton({ data }: ApproveRejectButtonProps) {
         <Button
           className="flex-1"
           onClick={() => setOpenClaimed(true)}
-          disabled={!!loading}
+          disabled={isPending}
         >
-          {loading === "claimed" ? "Loading..." : "Mark as claimed"}
+          {label("claimed", "Mark as claimed")}
         </Button>
         <Button
           className="flex-1"
           onClick={() => setOpenCancel(true)}
           variant="outline"
-          disabled={!!loading}
+          disabled={isPending}
         >
-          {loading === "cancel" ? "Loading..." : "Cancel reservation"}
+          {label("cancel", "Cancel reservation")}
         </Button>
       </div>
 
@@ -104,13 +103,13 @@ export default function MarkClaimButton({ data }: ApproveRejectButtonProps) {
               <Button variant="outline">Cancel</Button>
             </DialogClose>
             <Button
-              disabled={!!loading}
+              disabled={isPending}
               onClick={() => {
                 setOpenClaimed(false);
                 handleClick("claimed");
               }}
             >
-              {loading === "claimed" ? "Loading..." : "Confirm"}
+              {label("claimed", "Confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -140,13 +139,13 @@ export default function MarkClaimButton({ data }: ApproveRejectButtonProps) {
             </DialogClose>
             <Button
               variant="destructive"
-              disabled={!!loading}
+              disabled={isPending}
               onClick={() => {
                 setOpenCancel(false);
                 handleClick("cancel");
               }}
             >
-              {loading === "cancel" ? "Loading..." : "Cancel reservation"}
+              {label("cancel", "Cancel reservation")}
             </Button>
           </DialogFooter>
         </DialogContent>
