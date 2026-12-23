@@ -1,3 +1,4 @@
+import MessageButton from "@/components/chats/message-button";
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -206,7 +207,14 @@ export default async function Request({
                       </div>
                     </div>
                   </Link>
-                  <div className="px-5 pb-5">
+                  <div className="px-5 pb-5 space-y-2">
+                    <MessageButton
+                      username={claim.profiles.username}
+                      itemId={
+                        claim.items.deleted_at ? undefined : claim.items.id
+                      }
+                      className="w-full"
+                    />
                     {claim.status === "pending" && (
                       <ApproveRejectButton data={claim} />
                     )}

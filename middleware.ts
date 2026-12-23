@@ -36,17 +36,23 @@ export async function middleware(request: NextRequest) {
   }
 
   const protectedPaths = ["/upload", "/requests", "/my-claims"];
+  const isChatRoute = /^\/messages(\/|$)/.test(request.nextUrl.pathname);
   const isEditRoute = request.nextUrl.pathname.match(/^\/items\/\d+\/edit$/);
 
   // If not logged in and trying to access upload
   if (
     !user &&
-    (protectedPaths.includes(request.nextUrl.pathname) || isEditRoute)
+    (protectedPaths.includes(request.nextUrl.pathname) ||
+      isChatRoute ||
+      isEditRoute)
   ) {
     const loginUrl = new URL("/login", request.url);
 
     // 👇 remember where they came from
-    loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
+    loginUrl.searchParams.set(
+      "redirect",
+      request.nextUrl.pathname + request.nextUrl.search,
+    );
     return NextResponse.redirect(loginUrl);
   }
 
@@ -58,6 +64,7 @@ export const config = {
     "/upload",
     "/requests",
     "/my-claims",
+    "/messages/:path*",
     "/items/:id/edit",
     "/login",
     "/signup",

@@ -1,3 +1,4 @@
+import MessageButton from "@/components/chats/message-button";
 import WithdrawButton from "@/components/claimrequest/withdraw-button";
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
@@ -71,13 +72,20 @@ export default async function MyClaims() {
                     <ClaimCard claim={claim} />
                   </Link>
                 )}
-                {(claim.status === "pending" ||
-                  claim.status === "approved") && (
-                  <div className="px-5 pb-5 mt-auto">
-                    <WithdrawButton
-                      claimId={claim.id}
-                      isReserved={claim.status === "approved"}
+                {!claim.item_deleted && (
+                  <div className="px-5 pb-5 mt-auto space-y-2">
+                    <MessageButton
+                      username={claim.owner_username}
+                      itemId={claim.item_id}
+                      className="w-full"
                     />
+                    {(claim.status === "pending" ||
+                      claim.status === "approved") && (
+                      <WithdrawButton
+                        claimId={claim.id}
+                        isReserved={claim.status === "approved"}
+                      />
+                    )}
                   </div>
                 )}
               </li>

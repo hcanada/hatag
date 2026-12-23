@@ -1,3 +1,4 @@
+import MessageButton from "@/components/chats/message-button";
 import CarouselPhoto from "@/components/items/carousel-items";
 import ItemActions from "@/components/items/item-actions";
 import LoadError from "@/components/layout/load-error";
@@ -96,6 +97,14 @@ export default async function ItemPage({
                 </div>
               </div>
             </Link>
+
+            {user?.id !== data.user_id && (
+              <MessageButton
+                username={data.profiles.username}
+                itemId={data.id}
+                className="mt-3"
+              />
+            )}
 
             <SafetyReminder />
 
