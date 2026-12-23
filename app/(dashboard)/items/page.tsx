@@ -10,7 +10,7 @@ export default async function Items({
 }: {
   searchParams: SearchParams;
 }) {
-  const { q, category } = await searchParams;
+  const { q, category, province, city } = await searchParams;
   const supabase = await createClient();
 
   let query = supabase
@@ -24,6 +24,12 @@ export default async function Items({
   }
   if (category) {
     query = query.eq("category", category);
+  }
+  // Place codes. A city is always inside the chosen province.
+  if (city) {
+    query = query.eq("city_code", city);
+  } else if (province) {
+    query = query.eq("province_code", province);
   }
 
   const { data: item } = await query;

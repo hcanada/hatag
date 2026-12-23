@@ -40,6 +40,7 @@ components/
   ui/               # shadcn/ui primitives (do not edit manually — use `npx shadcn@latest add`)
   layout/           # NavBar, Wrapper
   items/            # Item-related components
+  places/           # Location picker and filter
   auth/             # Auth forms
   claimrequest/     # Claim action buttons
   types/            # Shared TypeScript interfaces (Item, Profile, Claim, SearchParams)
@@ -55,10 +56,13 @@ lib/
   claims/
     claims.ts       # Every Item and Claim status change; calls the SQL functions
   items/
-    item-fields.ts  # Rules for the text fields, and the category list
+    item-fields.ts  # Rules for the form fields, and the category list
     load-editable-item.ts # Loads an Item for editing, or says why not
     item-images.ts  # Image rules, and every read and write of the Storage bucket
     prepare-photos.ts # Browser only: shrinks photos before upload and drops their GPS data
+  places/
+    places.ts       # Provinces, cities and barangays; findLocation()
+    data/           # Built by scripts/build-places.mjs. Do not edit by hand
   date.ts           # Date formatting (dayjs)
   read-error.ts     # readError(): message to show for a failed API response
   utils.ts          # cn() merge utility
@@ -78,12 +82,12 @@ middleware.ts       # Auth guards + /@username rewrite
 
 - **Imports:** Use `@/` path alias (maps to project root).
 - **Types:** Shared interfaces live in `components/types/`. Do not duplicate type definitions.
-- **UI components:** shadcn/ui lives in `components/ui/`. Add new ones via CLI, don't write from scratch.
+- **UI components:** shadcn/ui lives in `components/ui/`. Add new ones via CLI, don't write from scratch. Then check `package.json`: the CLI may add packages this project does not need. All `@radix-ui` packages must share one version of `@radix-ui/react-focus-scope` (`npm ls` shows it), or a dropdown inside a dialog cannot get focus. That is why `react-popover` is pinned.
 - **Error responses:** Use `{ error: "message" }` format with appropriate HTTP status codes.
 - **File uploads:** Go through `lib/items/item-images.ts` only. Storage bucket `items`, path `<user id>/<uuid>.<ext>`, with the extension taken from the MIME type. Types jpeg/png/webp, 10MB max per file. An Item has 1–5 images, counting kept and new ones. On edit the client sends only the images it keeps; the server checks they belong to the Item and removes the rest. The `images` column stores public URLs, and only that module converts between URLs and paths. Removing an Item's images after it is deleted is best effort. Vercel refuses request bodies over about 4.5MB (local dev does not), so the forms must run every photo through `preparePhotos` first; that also removes the GPS location.
-- **Item form rules:** `validateItemFields` in `lib/items/item-fields.ts` checks the text fields. The upload form, the edit form and both route handlers use it; the server never trusts the form's own check.
+- **Item form rules:** `validateItemFields` in `lib/items/item-fields.ts` checks every field except the photos. The upload form, the edit form and both route handlers use it; the server never trusts the form's own check.
 - **Categories:** The fixed list `CATEGORIES` in the same file, stored as short codes so labels can change. Show them with `categoryLabel`: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
-- **Item location:** Province → city → barangay, picked from official place data (PSGC) kept in this repo, never from a live API. Store the place codes as well as the names, because 114 city and town names are not unique. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
+- **Item location:** Province → city → barangay, picked from official place data (PSGC, April 2024) in `lib/places/`, never from a live API. The forms send the city and barangay codes, and the server looks up the names. Items store both, because 114 city and town names are not unique; filter by code. Items from before the picker have no codes until they are edited. To update the data, follow `scripts/build-places.mjs`; the source package puts independent cities such as Cebu City under the wrong province, and the script corrects that. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
 - **Date formatting:** Use `lib/date.ts` helpers (`getDateFromNow`, `formatMonthYear`), not raw Date methods.
 - **Toasts:** Use sonner (`toast.success()`, `toast.error()`).
 
@@ -93,7 +97,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - Storage bucket: `items`
 - RLS is enabled on all tables, but some policies are looser than the app's checks (see Item and Claim Flow). Server-side ownership checks are required, not optional.
 - Status changes use the SQL functions `send_claim`, `approve_claim`, `reject_claim`, `mark_item_claimed`, `cancel_reservation` and `delete_item`. Call them only through `lib/claims/claims.ts`, which maps their `HG4xx` error codes to HTTP responses.
-- Clients can write only the Item columns granted in `20261223000001_block_direct_status_writes.sql`. A new Item column that the app writes needs its own `grant insert (...)` and `grant update (...)`.
+- Clients can write only the Item columns granted in `20261223000001_block_direct_status_writes.sql` and later migrations. A new Item column that the app writes needs its own `grant insert (...)` and `grant update (...)`.
 
 ### Environments
 
@@ -135,7 +139,6 @@ Rules (intended behaviour):
 
 Where the code does not follow these rules yet (deferred; do not change the rules to match the code):
 
-- City and barangay are free text in the Item form, no place codes are stored, and Browse has no city filter.
 - The Item page shows a "removed" message for a Deleted Item instead of a 404. It loads `claims(*)` and relies on RLS to limit the rows to the viewer.
 - The database has no length or category checks on Item fields, so a direct Supabase write can skip the shared form rules. This is accepted: it only affects the Owner's own Item.
 

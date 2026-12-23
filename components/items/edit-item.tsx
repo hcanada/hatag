@@ -15,8 +15,8 @@ import { preparePhotos } from "@/lib/items/prepare-photos";
 import {
   isCategory,
   validateItemFields,
-  type ItemFieldErrors,
-  type ItemFields as ItemFieldValues,
+  type ItemInput,
+  type ItemInputErrors,
 } from "@/lib/items/item-fields";
 import ItemFields from "@/components/items/item-fields";
 import { readError } from "@/lib/read-error";
@@ -28,21 +28,21 @@ export default function EditItemForm({ item }: { item: Item }) {
     description: item.description,
     // An Item saved before the fixed list may need a new choice.
     category: isCategory(item.category) ? item.category : "",
-    city: item.city,
-    barangay: item.barangay,
+    city_code: item.city_code ?? "",
+    barangay_code: item.barangay_code ?? "",
     images: item.images,
   }));
 
   const [loading, setLoading] = useState(false);
   const [preparing, setPreparing] = useState(false);
-  const [errors, setErrors] = useState<ItemFieldErrors>({});
-  const [form, setForm] = useState({
+  const [errors, setErrors] = useState<ItemInputErrors>({});
+  const [form, setForm] = useState<ItemInput>({
     title: item.title,
     description: item.description,
     // An Item saved before the fixed list may need a new choice.
     category: isCategory(item.category) ? item.category : "",
-    city: item.city,
-    barangay: item.barangay,
+    city_code: item.city_code ?? "",
+    barangay_code: item.barangay_code ?? "",
   });
 
   const [existingImages, setExistingImages] = useState<string[]>(
@@ -59,8 +59,8 @@ export default function EditItemForm({ item }: { item: Item }) {
     form.title !== original.title ||
     form.description !== original.description ||
     form.category !== original.category ||
-    form.city !== original.city ||
-    form.barangay !== original.barangay ||
+    form.city_code !== original.city_code ||
+    form.barangay_code !== original.barangay_code ||
     !arraysEqual(existingImages, original.images) ||
     files.length > 0;
 
@@ -103,7 +103,7 @@ export default function EditItemForm({ item }: { item: Item }) {
     setPreviewUrls(updatedPreviewUrls);
   };
 
-  const handleFieldChange = (name: keyof ItemFieldValues, value: string) => {
+  const handleFieldChange = (name: keyof ItemInput, value: string) => {
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
@@ -113,7 +113,7 @@ export default function EditItemForm({ item }: { item: Item }) {
     if (loading) return;
     setLoading(true);
 
-    const checked = validateItemFields(form);
+    const checked = await validateItemFields(form);
     if (!checked.ok) {
       setErrors(checked.errors);
       toast.warning(checked.error);
@@ -129,7 +129,7 @@ export default function EditItemForm({ item }: { item: Item }) {
     }
 
     const formData = new FormData();
-    for (const [name, value] of Object.entries(checked.fields)) {
+    for (const [name, value] of Object.entries(form)) {
       formData.append(name, value);
     }
     files.forEach((file) => {
@@ -178,6 +178,9 @@ export default function EditItemForm({ item }: { item: Item }) {
               values={form}
               errors={errors}
               onChange={handleFieldChange}
+              oldLocation={
+                item.city_code ? undefined : `${item.barangay}, ${item.city}`
+              }
             />
             <div className="space-y-2">
               <Label className="text-xs uppercase tracking-wider text-muted-foreground font-medium">

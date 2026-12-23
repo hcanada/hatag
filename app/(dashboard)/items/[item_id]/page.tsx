@@ -74,7 +74,9 @@ export default async function Item({ params }: { params: Promise<Item_id> }) {
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin size={14} />
-                {data.barangay}, {data.city}
+                {[data.barangay, data.city, data.province]
+                  .filter(Boolean)
+                  .join(", ")}
               </span>
               <span className="h-1 w-1 rounded-full bg-muted-foreground/40" />
               <span className="inline-flex items-center gap-1.5">

@@ -23,3 +23,7 @@ join (values
   ('Grade 4 textbooks', '10000000-0000-0000-0000-000000000003', 'rejected'),
   ('Desk fan', '10000000-0000-0000-0000-000000000003', 'completed')
 ) as c (title, user_id, status) using (title);
+
+update public.items
+set province = 'Metro Manila', province_code = '1300000000', city_code = '1381300000', barangay_code = '1381300022'
+where user_id = '10000000-0000-0000-0000-000000000001';

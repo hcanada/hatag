@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { CATEGORIES } from "@/lib/items/item-fields";
+import LocationFilter from "@/components/places/location-filter";
 import {
   Select,
   SelectContent,
@@ -33,14 +34,20 @@ export function ItemsFilter() {
   const [filters, setFilters] = useState({
     q: searchParams.get("q") || "",
     category: searchParams.get("category") || "",
+    province: searchParams.get("province") || "",
+    city: searchParams.get("city") || "",
   });
 
-  const activeFilterCount = filters.category ? 1 : 0;
+  const activeFilterCount = [filters.category, filters.province].filter(
+    Boolean,
+  ).length;
 
   const applyFilters = () => {
     const params = new URLSearchParams();
     if (filters.q) params.set("q", filters.q);
     if (filters.category) params.set("category", filters.category);
+    if (filters.province) params.set("province", filters.province);
+    if (filters.city) params.set("city", filters.city);
 
     startTransition(() => {
       router.push(`${pathname}?${params.toString()}`);
@@ -49,7 +56,7 @@ export function ItemsFilter() {
   };
 
   const clearFilters = () => {
-    setFilters({ q: "", category: "" });
+    setFilters({ q: "", category: "", province: "", city: "" });
     startTransition(() => {
       router.push(`${pathname}`);
     });
@@ -73,11 +80,17 @@ export function ItemsFilter() {
 
       {/* Desktop Filters */}
       <div className="hidden md:flex items-center gap-3">
+        <LocationFilter
+          province={filters.province}
+          city={filters.city}
+          onChange={(place) => setFilters({ ...filters, ...place })}
+          className="w-40 bg-secondary/60 border-border/40 rounded-md h-9"
+        />
         <Select
           value={filters.category}
           onValueChange={(value) => setFilters({ ...filters, category: value })}
         >
-          <SelectTrigger className="w-52 bg-secondary/60 border border-border/40 rounded-md text-sm h-9">
+          <SelectTrigger className="w-44 bg-secondary/60 border border-border/40 rounded-md text-sm h-9">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
@@ -90,7 +103,7 @@ export function ItemsFilter() {
         </Select>
 
         <div className="flex items-center gap-2 ml-auto">
-          {(filters.q || filters.category) && (
+          {(filters.q || activeFilterCount > 0) && (
             <Button
               variant="ghost"
               size="sm"
@@ -150,6 +163,18 @@ export function ItemsFilter() {
                   }
                   onKeyDown={(e) => e.key === "Enter" && applyFilters()}
                   className="pl-11 bg-secondary/60 border border-border/40 rounded-md text-sm"
+                />
+              </div>
+              {/* Location */}
+              <div className="space-y-2">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
+                  Location
+                </p>
+                <LocationFilter
+                  province={filters.province}
+                  city={filters.city}
+                  onChange={(place) => setFilters({ ...filters, ...place })}
+                  className="w-full bg-secondary/60 border-border/40 rounded-md h-11"
                 />
               </div>
               {/* Category */}

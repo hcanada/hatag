@@ -37,6 +37,11 @@ export interface Item {
   images: string[];
   city: string;
   barangay: string;
+  // Null on Items saved before places had codes.
+  province: string | null;
+  province_code: string | null;
+  city_code: string | null;
+  barangay_code: string | null;
   status: ItemStatus;
   created_at: Date;
   deleted_at: Date;
