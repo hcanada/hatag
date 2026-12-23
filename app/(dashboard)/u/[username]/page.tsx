@@ -1,11 +1,13 @@
 import MessageButton from "@/components/chats/message-button";
 import { Button } from "@/components/ui/button";
 import ItemsList from "@/components/items/items-list";
+import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
 import { getCurrentUser } from "@/lib/auth/get-user-server";
 import { formatMonthYear } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArrowUpRight, Package, Pencil } from "lucide-react";
 
 export default async function PublicProfile({
@@ -20,23 +22,13 @@ export default async function PublicProfile({
     .from("profiles")
     .select("*")
     .eq("username", username)
-    .single();
+    .maybeSingle();
 
   if (profileError) {
-    return (
-      <Wrapper className="max-w-7xl mt-10 font-serif text-2xl">
-        Something went wrong.
-      </Wrapper>
-    );
+    console.error("Loading the profile failed", profileError);
+    return <LoadError />;
   }
-
-  if (!profileData) {
-    return (
-      <Wrapper className="max-w-7xl mt-10 font-serif text-2xl">
-        User not found.
-      </Wrapper>
-    );
-  }
+  if (!profileData) notFound();
 
   const user = await getCurrentUser();
 
@@ -62,11 +54,8 @@ export default async function PublicProfile({
   ]);
 
   if (itemsError || claimError) {
-    return (
-      <Wrapper className="max-w-7xl mt-10 font-serif text-2xl">
-        Something went wrong.
-      </Wrapper>
-    );
+    console.error("Loading the profile failed", { itemsError, claimError });
+    return <LoadError />;
   }
 
   const claimCount = claimData?.length ?? 0;
@@ -83,7 +72,7 @@ export default async function PublicProfile({
           </div>
           <div className="md:col-span-9 space-y-3 text-center md:text-left">
             <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
-              Neighbor
+              {isOwner ? "Your profile" : "Neighbor"}
             </p>
             <h1 className="font-serif text-4xl md:text-5xl leading-tight capitalize">
               {profileData.first_name} {profileData.last_name}
@@ -139,7 +128,7 @@ export default async function PublicProfile({
               <div className="flex items-center gap-3">
                 <span className="h-px w-8 bg-primary" />
                 <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">
-                  Their contributions
+                  {isOwner ? "Your shelf" : "Their contributions"}
                 </p>
               </div>
               <h2 className="font-serif text-3xl md:text-4xl leading-tight">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeRedirect } from "./safe-redirect";
+import { authPath, safeRedirect } from "./safe-redirect";
 
 describe("safeRedirect", () => {
   it.each([
@@ -27,5 +27,17 @@ describe("safeRedirect", () => {
     "//",
   ])("goes home instead of %j", (redirect) => {
     expect(safeRedirect(redirect)).toBe("/");
+  });
+});
+
+describe("authPath", () => {
+  it("comes back to the page, with its filters", () => {
+    expect(authPath("/signup", "/items?q=chair&page=2")).toBe(
+      "/signup?redirect=%2Fitems%3Fq%3Dchair%26page%3D2",
+    );
+  });
+
+  it.each([null, "/", "//evil.com"])("adds nothing for %j", (redirect) => {
+    expect(authPath("/login", redirect)).toBe("/login");
   });
 });

@@ -15,3 +15,12 @@ export function safeRedirect(redirect: string | null): string {
   // "/..//evil.com" only turns into such a link here.
   return path.startsWith("//") ? "/" : path;
 }
+
+/** A link to log in or sign up that comes back to `redirect` afterwards. */
+export function authPath(
+  page: "/login" | "/signup",
+  redirect: string | null,
+): string {
+  const path = safeRedirect(redirect);
+  return path === "/" ? page : `${page}?redirect=${encodeURIComponent(path)}`;
+}

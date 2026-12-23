@@ -41,6 +41,7 @@ export function ItemsFilter() {
   const activeFilterCount = [filters.category, filters.province].filter(
     Boolean,
   ).length;
+  const canClear = Boolean(filters.q) || activeFilterCount > 0;
 
   const applyFilters = () => {
     const params = new URLSearchParams();
@@ -64,12 +65,13 @@ export function ItemsFilter() {
   };
 
   return (
-    <div className="space-y-3 flex flex-row items-center">
+    <div className="flex w-full flex-wrap items-center gap-3 md:w-auto md:flex-nowrap">
       {/* Search Bar - Always Visible */}
-      <div className="relative hidden md:block mx-3">
+      <div className="relative w-full md:w-auto">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          type="text"
+          type="search"
+          aria-label="Search for items"
           placeholder="Search for items..."
           value={filters.q}
           onChange={(e) => setFilters({ ...filters, q: e.target.value })}
@@ -103,7 +105,7 @@ export function ItemsFilter() {
         </Select>
 
         <div className="flex items-center gap-2 ml-auto">
-          {(filters.q || activeFilterCount > 0) && (
+          {canClear && (
             <Button
               variant="ghost"
               size="sm"
@@ -151,20 +153,6 @@ export function ItemsFilter() {
             </SheetHeader>
 
             <div className="space-y-4 pb-6  ">
-              {/* Search */}
-              <div className="relative ">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="text"
-                  placeholder="Search for items..."
-                  value={filters.q}
-                  onChange={(e) =>
-                    setFilters({ ...filters, q: e.target.value })
-                  }
-                  onKeyDown={(e) => e.key === "Enter" && applyFilters()}
-                  className="pl-11 bg-secondary/60 border border-border/40 rounded-md text-sm"
-                />
-              </div>
               {/* Location */}
               <div className="space-y-2">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
@@ -222,7 +210,7 @@ export function ItemsFilter() {
         </Sheet>
 
         {/* Quick clear on mobile */}
-        {activeFilterCount > 0 && (
+        {canClear && (
           <Button
             variant="ghost"
             size="sm"

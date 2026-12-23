@@ -65,13 +65,17 @@ export default async function Items({
               On offer right now
             </h1>
           </div>
-          <ItemsFilter />
+          {/* Starts over when a link changes the filters, such as "Browse". */}
+          <ItemsFilter key={JSON.stringify(filters)} />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pb-10">
           {error ? (
             <LoadError />
           ) : (
-            <ItemsList data={(data as Item[]).slice(0, PAGE_SIZE)} />
+            <ItemsList
+              data={(data as Item[]).slice(0, PAGE_SIZE)}
+              isFiltered={Object.values(filters).some(Boolean)}
+            />
           )}
         </div>
         {data && (

@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { safeRedirect } from "@/lib/auth/safe-redirect";
+import { authPath, safeRedirect } from "@/lib/auth/safe-redirect";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
@@ -86,7 +86,7 @@ export function LoginForm({
                 <FieldDescription className="text-center">
                   New to Hatag?{" "}
                   <Link
-                    href="/signup"
+                    href={authPath("/signup", redirectTo)}
                     className="text-primary font-medium hover:underline underline-offset-4"
                   >
                     Create an account

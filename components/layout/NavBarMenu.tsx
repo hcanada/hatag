@@ -30,10 +30,11 @@ export default function NavBarMenu({
   const supabase = createClient();
   const route = useRouter();
 
-  const { theme, setTheme } = useTheme();
+  // Not `theme`, which can be "system".
+  const { resolvedTheme, setTheme } = useTheme();
 
   const handleChangeTheme = async () => {
-    const newTheme = theme === "dark" ? "light" : "dark";
+    const newTheme = resolvedTheme === "dark" ? "light" : "dark";
     setTheme(newTheme);
   };
 
@@ -45,33 +46,39 @@ export default function NavBarMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Avatar className="md:size-10">
-          <AvatarFallback className="bg-primary/15 font-serif text-primary capitalize">
-            {data.first_name?.[0]}
-            {data.last_name?.[0]}
-          </AvatarFallback>
-        </Avatar>
+        <button
+          type="button"
+          aria-label="Account menu"
+          className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <Avatar className="md:size-10">
+            <AvatarFallback className="bg-primary/15 font-serif text-primary capitalize">
+              {data.first_name?.[0]}
+              {data.last_name?.[0]}
+            </AvatarFallback>
+          </Avatar>
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="start">
         <DropdownMenuLabel>My Account</DropdownMenuLabel>
         <DropdownMenuGroup>
-          <Link href={"/@" + username}>
-            <DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href={"/@" + username}>
               <UserRoundPen /> Profile
-            </DropdownMenuItem>
-          </Link>
-          <Link href="/my-claims">
-            <DropdownMenuItem>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/my-claims">
               <HandHeart /> My claims
-            </DropdownMenuItem>
-          </Link>
-          <Link href="/requests">
-            <DropdownMenuItem>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/requests">
               <Inbox /> Claims on my items
-            </DropdownMenuItem>
-          </Link>
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={handleChangeTheme}>
-            <SunMoon /> {theme === "dark" ? "Light Mode" : "Dark Mode"}
+            <SunMoon /> {resolvedTheme === "dark" ? "Light Mode" : "Dark Mode"}
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuItem onClick={handleSignOut}>

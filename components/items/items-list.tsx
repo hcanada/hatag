@@ -6,7 +6,13 @@ import { Item } from "../types/item";
 import { getDateFromNow } from "@/lib/date";
 import { categoryLabel } from "@/lib/items/item-fields";
 
-export default function ItemsList({ data }: { data: Item[] }) {
+type ItemsListProps = {
+  data: Item[];
+  /** An empty list then means that nothing matches, not that there is nothing. */
+  isFiltered?: boolean;
+};
+
+export default function ItemsList({ data, isFiltered }: ItemsListProps) {
   return (
     <>
       {data.map((item) => {
@@ -54,9 +60,15 @@ export default function ItemsList({ data }: { data: Item[] }) {
           <div className="h-14 w-14 rounded-full bg-secondary/60 flex items-center justify-center mb-5">
             <Package className="text-muted-foreground" size={26} />
           </div>
-          <h3 className="font-serif text-xl">Nothing here just yet</h3>
+          <h3 className="font-serif text-xl">
+            {isFiltered
+              ? "No items match your search"
+              : "Nothing here just yet"}
+          </h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-            Check back soon — neighbors are always sharing something new.
+            {isFiltered
+              ? "Try another word, category or place."
+              : "Check back soon — neighbors are always sharing something new."}
           </p>
         </div>
       )}

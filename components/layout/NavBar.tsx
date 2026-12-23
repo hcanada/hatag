@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Button } from "../ui/button";
+import { Suspense } from "react";
 import ChatsIcon from "../chats/chats-icon";
 import NotificationBell from "../notifications/notification-bell";
+import AuthLinks from "./auth-links";
 import NavBarMenu from "./NavBarMenu";
 import { createClient } from "@/lib/supabase/server";
 
@@ -56,16 +57,9 @@ export default async function NavBar() {
             <NavBarMenu data={data} />
           </div>
         ) : (
-          <div className="flex items-center gap-2">
-            <Link href="/login">
-              <Button variant="ghost" size="sm">
-                Log in
-              </Button>
-            </Link>
-            <Link href="/signup">
-              <Button size="sm">Sign up</Button>
-            </Link>
-          </div>
+          <Suspense>
+            <AuthLinks />
+          </Suspense>
         )}
       </nav>
     </header>
