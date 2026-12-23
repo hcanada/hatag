@@ -7,8 +7,8 @@ select plan(17);
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'owner@test.local', '{"firstname":"owner","lastname":"test"}'),
   ('00000000-0000-0000-0000-00000000000b', 'ana@test.local', '{"firstname":"ana","lastname":"test"}');
-insert into public.items (id, user_id, title) values
-  (9001, '00000000-0000-0000-0000-00000000000a', 'chair');
+insert into public.items (id, user_id, title, images) values
+  (9001, '00000000-0000-0000-0000-00000000000a', 'chair', '{x.jpg}');
 insert into public.claims (id, item_id, user_id, status) overriding system value values
   (9101, 9001, '00000000-0000-0000-0000-00000000000b', 'pending');
 
@@ -29,11 +29,11 @@ select throws_ok($$delete from public.claims where id = 9101$$, '42501', null, '
 
 select lives_ok(
   $$insert into public.items (user_id, title, description, category, images, city, barangay)
-    values ('00000000-0000-0000-0000-00000000000a', 'lamp', 'd', 'c', '{}', 'c', 'b')$$,
+    values ('00000000-0000-0000-0000-00000000000a', 'lamp', 'd', 'c', '{x.jpg}', 'c', 'b')$$,
   'can post an Item');
 select is((select status from public.items where title = 'lamp'), 'available', 'a new Item is Available');
 select lives_ok(
-  $$update public.items set title = 'big chair', description = 'd', category = 'c', images = '{}',
+  $$update public.items set title = 'big chair', description = 'd', category = 'c', images = '{x.jpg}',
     city = 'c', barangay = 'b', updated_at = now() where id = 9001$$,
   'can edit the descriptive fields');
 select is((select title from public.items where id = 9001), 'big chair', 'the edit is saved');

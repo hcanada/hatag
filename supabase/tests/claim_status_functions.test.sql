@@ -31,7 +31,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000b', 'ana@test.local', '{"firstname":"ana","lastname":"test"}'),
   ('00000000-0000-0000-0000-00000000000c', 'ben@test.local', '{"firstname":"ben","lastname":"test"}');
 
--- Items 9001-9009, all owned by "owner".
+-- Items 9001-9009, all owned by "owner". Every Item needs an image.
+alter table public.items alter column images set default '{x.jpg}';
 insert into public.items (id, user_id, title, status, claimed_by, deleted_at) values
   (9001, '00000000-0000-0000-0000-00000000000a', 'available',         'available', null, null),
   (9002, '00000000-0000-0000-0000-00000000000a', 'reserved for ana',  'reserved', '00000000-0000-0000-0000-00000000000b', null),

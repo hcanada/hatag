@@ -1,0 +1,120 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+// The rules for an Item's images, and every read and write of the Storage
+// bucket. The forms use the rules; the route handlers use the rest.
+// The bucket and its insert policy enforce type, size and folder again.
+
+const BUCKET = "items";
+const MAX_IMAGES = 5;
+const MAX_SIZE_MB = 10;
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+/** For the `accept` attribute of a file input. */
+export const IMAGE_TYPES = Object.keys(EXTENSIONS).join(",");
+
+/** Returns why these images are not allowed on one Item, or null. */
+export function findImageError(files: File[], keptCount = 0): string | null {
+  const count = files.length + keptCount;
+  if (count === 0) return "At least one image is required";
+  if (count > MAX_IMAGES) return `Maximum ${MAX_IMAGES} images allowed`;
+
+  for (const file of files) {
+    if (!Object.hasOwn(EXTENSIONS, file.type)) {
+      return `Invalid file type: ${file.name}. Use JPG, PNG or WebP`;
+    }
+    if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+      return `File too large: ${file.name}. Max size is ${MAX_SIZE_MB}MB`;
+    }
+  }
+  return null;
+}
+
+type Storage = Pick<SupabaseClient, "storage">;
+
+type SaveResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; error: string };
+
+type ImageChange = {
+  userId: string;
+  files: File[];
+  /** The Item's images now. Leave out for a new Item. */
+  current?: string[];
+  /** The current images the Owner wants to keep. */
+  kept?: string[];
+};
+
+/**
+ * Uploads the new images, calls `save` with the Item's full list of image URLs,
+ * then removes the images that were not kept. If an upload or `save` fails, the
+ * new images are removed and the current ones are left alone.
+ */
+export async function saveItemImages<T>(
+  supabase: Storage,
+  { userId, files, current = [], kept = [] }: ImageChange,
+  save: (images: string[]) => PromiseLike<{ data: T; error: unknown }>,
+): Promise<SaveResult<T>> {
+  if (kept.some((url) => !current.includes(url))) {
+    return {
+      ok: false,
+      status: 400,
+      error: "The photos have changed. Refresh the page and try again.",
+    };
+  }
+  const keptImages = current.filter((url) => kept.includes(url));
+
+  const error = findImageError(files, keptImages.length);
+  if (error) return { ok: false, status: 400, error };
+
+  const bucket = supabase.storage.from(BUCKET);
+  const added: string[] = [];
+
+  const undo = async (reason: string, cause: unknown): Promise<SaveResult<T>> => {
+    console.error(reason, cause);
+    await removeItemImages(supabase, added);
+    return { ok: false, status: 500, error: "Something went wrong" };
+  };
+
+  for (const file of files) {
+    const path = `${userId}/${crypto.randomUUID()}.${EXTENSIONS[file.type]}`;
+    const { error: uploadError } = await bucket.upload(path, file);
+    if (uploadError) return undo("Image upload failed", uploadError);
+    added.push(bucket.getPublicUrl(path).data.publicUrl);
+  }
+
+  const { data, error: saveError } = await save([...keptImages, ...added]);
+  if (saveError) return undo("Saving the Item failed", saveError);
+
+  await removeItemImages(
+    supabase,
+    current.filter((url) => !kept.includes(url)),
+  );
+  return { ok: true, data };
+}
+
+/**
+ * Best effort: a failure is logged and never thrown, because by now the Item
+ * itself is already saved or deleted.
+ */
+export async function removeItemImages(supabase: Storage, urls: string[]) {
+  const paths = urls.map(toPath).filter((path) => path !== null);
+  if (paths.length === 0) return;
+
+  const { error } = await supabase.storage.from(BUCKET).remove(paths);
+  if (error) console.error("Removing images failed", paths, error);
+}
+
+function toPath(url: string): string | null {
+  const marker = `/storage/v1/object/public/${BUCKET}/`;
+  const index = url.indexOf(marker);
+  if (index === -1) return null;
+  try {
+    return decodeURI(url.slice(index + marker.length));
+  } catch {
+    return null;
+  }
+}

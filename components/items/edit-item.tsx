@@ -11,6 +11,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Item } from "../types/item";
 import { useRouter } from "next/navigation";
+import { findImageError, IMAGE_TYPES } from "@/lib/items/item-images";
+import { readError } from "@/lib/read-error";
 
 const VALIDATION = {
   title: { min: 3, max: 100 },
@@ -18,12 +20,6 @@ const VALIDATION = {
   category: { min: 2, max: 50 },
   city: { min: 2, max: 50 },
   barangay: { min: 2, max: 50 },
-};
-
-const IMAGE_VALIDATION = {
-  maxSize: 10 * 1024 * 1024, // 10MB
-  maxFiles: 5,
-  allowedTypes: ["image/jpeg", "image/png", "image/webp"],
 };
 
 export default function EditItemForm({ item }: { item: Item }) {
@@ -50,7 +46,6 @@ export default function EditItemForm({ item }: { item: Item }) {
     item.images, // array of URLs
   );
   const [files, setFiles] = useState<File[]>([]);
-  const [removedImages, setRemovedImages] = useState<string[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   function arraysEqual(a: string[], b: string[]) {
     if (a.length !== b.length) return false;
@@ -70,29 +65,15 @@ export default function EditItemForm({ item }: { item: Item }) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles: File[] = Array.from(e.currentTarget.files ?? []);
 
-    // Validate each file
-    for (const file of selectedFiles) {
-      // Check file type
-      if (!IMAGE_VALIDATION.allowedTypes.includes(file.type)) {
-        toast.error(
-          `Invalid file type: ${file.name}. Use JPG, PNG, GIF, or WebP`,
-        );
-        e.target.value = ""; // Reset input
-        return;
-      }
-      // Check file size
-      if (file.size > IMAGE_VALIDATION.maxSize) {
-        toast.error(`File too large: ${file.name}. Max size is 5MB`);
-        e.target.value = ""; // Reset input
-        return;
-      }
-    }
+    if (selectedFiles.length === 0) return;
 
-    // Check total file count
-    const totalFiles = files.length + selectedFiles.length;
-    if (totalFiles > IMAGE_VALIDATION.maxFiles) {
-      toast.error(`Maximum ${IMAGE_VALIDATION.maxFiles} images allowed`);
-      e.target.value = "";
+    const imageError = findImageError(
+      [...files, ...selectedFiles],
+      existingImages.length,
+    );
+    if (imageError) {
+      toast.error(imageError);
+      e.target.value = ""; // Reset input
       return;
     }
 
@@ -109,7 +90,6 @@ export default function EditItemForm({ item }: { item: Item }) {
 
   const handleRemoveExisting = (url: string) => {
     setExistingImages((prev) => prev.filter((img) => img !== url));
-    setRemovedImages((prev) => [...prev, url]);
   };
   const handleRemoveFile = (index: number) => {
     // Remove file and its preview URL
@@ -191,8 +171,9 @@ export default function EditItemForm({ item }: { item: Item }) {
       return;
     }
 
-    if (!files.length && existingImages.length === 0) {
-      toast.warning("At least one image is required");
+    const imageError = findImageError(files, existingImages.length);
+    if (imageError) {
+      toast.warning(imageError);
       setLoading(false);
       return;
     }
@@ -228,11 +209,6 @@ export default function EditItemForm({ item }: { item: Item }) {
     existingImages.forEach((existingFile) => {
       formData.append("existingImages", existingFile);
     });
-    if (removedImages.length > 0) {
-      removedImages.forEach((url) => {
-        formData.append("removedImages", url);
-      });
-    }
 
     const res = await fetch(`/api/edit-item/${item.id}`, {
       method: "PATCH",
@@ -243,9 +219,7 @@ export default function EditItemForm({ item }: { item: Item }) {
       setLoading(false);
       router.push(`/items/${item.id}`);
     } else {
-      const result = await res.json();
-      console.error(result.error);
-      toast.error(result.error, {
+      toast.error(await readError(res), {
         duration: 5000,
       });
       setLoading(false);
@@ -381,7 +355,7 @@ export default function EditItemForm({ item }: { item: Item }) {
                     </button>
                   </div>
                 ))}
-                {previewUrls.length < 10 && (
+                {existingImages.length + previewUrls.length < 5 && (
                   <label className="aspect-square rounded-lg border-2 border-dashed border-border hover:border-primary hover:bg-primary/5 cursor-pointer flex flex-col items-center justify-center transition-colors gap-1">
                     <ImageIcon className="h-6 w-6 text-muted-foreground" />
                     <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -389,7 +363,7 @@ export default function EditItemForm({ item }: { item: Item }) {
                     </span>
                     <Input
                       type="file"
-                      accept="image/*"
+                      accept={IMAGE_TYPES}
                       multiple
                       onChange={handleFileChange}
                       className="hidden"
