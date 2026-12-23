@@ -1,4 +1,5 @@
 import MessageButton from "@/components/chats/message-button";
+import BackButton from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import ItemsList from "@/components/items/items-list";
 import LoadError from "@/components/layout/load-error";
@@ -6,24 +7,43 @@ import Wrapper from "@/components/layout/Wrapper";
 import { getCurrentUser } from "@/lib/auth/get-user-server";
 import { formatMonthYear } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowUpRight, Package, Pencil } from "lucide-react";
+import { ArrowUpRight, CirclePlus, Package, Pencil } from "lucide-react";
+import { cache } from "react";
 
-export default async function PublicProfile({
-  params,
-}: {
-  params: Promise<{ username: string }>;
-}) {
-  // Sign-up puts the first name in it, which may have a space.
-  const username = decodeURIComponent((await params).username);
-  const supabase = await createClient();
-  const { data: profileData, error: profileError } = await supabase
+type ProfilePageProps = { params: Promise<{ username: string }> };
+
+/** Loads the profile once, for both the page and its title. */
+const loadProfile = cache(async (rawUsername: string) =>
+  (await createClient())
     .from("profiles")
     .select("*")
-    .eq("username", username)
+    // Sign-up puts the first name in it, which may have a space.
+    .eq("username", decodeURIComponent(rawUsername))
     .is("deleted_at", null)
-    .maybeSingle();
+    .maybeSingle(),
+);
+
+export async function generateMetadata({
+  params,
+}: ProfilePageProps): Promise<Metadata> {
+  const { data } = await loadProfile((await params).username);
+  if (!data) return { title: "Page not found" };
+  // The page does this with CSS.
+  const name = `${data.first_name} ${data.last_name}`.replace(
+    /(^|\s)\p{L}/gu,
+    (start) => start.toUpperCase(),
+  );
+  return { title: name };
+}
+
+export default async function PublicProfile({ params }: ProfilePageProps) {
+  const supabase = await createClient();
+  const { data: profileData, error: profileError } = await loadProfile(
+    (await params).username,
+  );
 
   if (profileError) {
     console.error("Loading the profile failed", profileError);
@@ -63,7 +83,12 @@ export default async function PublicProfile({
 
   return (
     <main>
-      <Wrapper className="max-w-7xl py-10 md:py-16">
+      <Wrapper className="max-w-7xl py-8 md:py-12">
+        {!isOwner && (
+          <div className="mb-6">
+            <BackButton fallback="/items" />
+          </div>
+        )}
         <section className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center pb-10 border-b border-border/60">
           <div className="md:col-span-3 flex justify-center md:justify-start">
             <div className="size-28 md:size-40 rounded-full bg-primary/15 ring-2 ring-primary/20 flex items-center justify-center font-serif text-primary text-4xl md:text-5xl capitalize">
@@ -154,6 +179,14 @@ export default async function PublicProfile({
                   ? "Start sharing items with your community."
                   : "This neighbor hasn't shared anything just yet."}
               </p>
+              {isOwner && (
+                <Button className="mt-6" asChild>
+                  <Link href="/upload">
+                    <CirclePlus className="size-4" />
+                    Post an item
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
         </section>

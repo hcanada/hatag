@@ -10,8 +10,11 @@ import { requireUser } from "@/lib/auth/get-user-server";
 import { getDateFromNow } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 import { HandHeart, MapPin } from "lucide-react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+
+export const metadata: Metadata = { title: "My claims" };
 
 export default async function MyClaims() {
   await requireUser();

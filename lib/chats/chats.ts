@@ -80,7 +80,7 @@ export async function markChatRead(
 /** How many Chats have a Message the user has not seen. */
 export async function countUnreadChats(
   supabase: Rpc,
-): Promise<{ ok: true; body: { unread: number } } | Failure> {
+): Promise<{ ok: true; body: { count: number } } | Failure> {
   const { count, error } = await supabase
     .rpc("my_chats", {}, { count: "exact", head: true })
     .eq("unread", true);
@@ -88,7 +88,7 @@ export async function countUnreadChats(
     console.error("Counting unread Chats failed", error);
     return failed;
   }
-  return { ok: true, body: { unread: count ?? 0 } };
+  return { ok: true, body: { count: count ?? 0 } };
 }
 
 /** The user's Chats, the latest first. Null when loading them failed. */

@@ -4,6 +4,7 @@ import ChatsIcon from "../chats/chats-icon";
 import NotificationBell from "../notifications/notification-bell";
 import AuthLinks from "./auth-links";
 import NavBarMenu from "./NavBarMenu";
+import NavLinks from "./nav-links";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function NavBar() {
@@ -29,26 +30,7 @@ export default async function NavBar() {
           Hatag
         </Link>
 
-        <div className="hidden md:flex items-center gap-8">
-          <Link
-            href="/"
-            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Home
-          </Link>
-          <Link
-            href="/items"
-            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Browse
-          </Link>
-          <Link
-            href="/upload"
-            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Share
-          </Link>
-        </div>
+        <NavLinks isLoggedIn={Boolean(user)} />
 
         {user && data ? (
           <div className="flex items-center gap-1.5 sm:gap-3">

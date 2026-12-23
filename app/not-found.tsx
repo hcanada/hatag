@@ -1,7 +1,10 @@
 import Wrapper from "@/components/layout/Wrapper";
 import { Button } from "@/components/ui/button";
 import { PackageOpen } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (

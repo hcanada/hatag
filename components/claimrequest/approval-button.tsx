@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { announceClaimDecided } from "../layout/NavBarMenu";
 import { Button } from "../ui/button";
 import { toast } from "sonner";
 import { useState, useTransition } from "react";
@@ -55,6 +56,7 @@ export default function ApproveRejectButton({
       } else {
         toast.error(result.error, { duration: 5000 });
       }
+      announceClaimDecided();
       startTransition(() => router.refresh());
     });
   };

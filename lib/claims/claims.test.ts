@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   approveClaim,
   cancelReservation,
+  countWaitingClaims,
   deleteItem,
   markItemClaimed,
   rejectClaim,
@@ -18,6 +19,37 @@ function fakeSupabase(code?: string) {
 }
 
 afterEach(() => vi.restoreAllMocks());
+
+describe("countWaitingClaims", () => {
+  function fakeCount(answer: object) {
+    const filters: unknown[] = [];
+    const query = {
+      eq: (key: string, value: unknown) => {
+        filters.push([key, value]);
+        return query;
+      },
+      then: (done: (result: object) => void) => done(answer),
+    };
+    const from = () => ({ select: () => query });
+    return { filters, client: { from } as never };
+  }
+
+  it("counts only Pending Claims on the user's own Items", async () => {
+    const { client, filters } = fakeCount({ count: 3, error: null });
+    expect(await countWaitingClaims(client, "ana")).toEqual({
+      ok: true,
+      body: { count: 3 },
+    });
+    // Without the second one, Claims the user sent would count too.
+    expect(filters).toEqual([["status", "pending"], ["items.user_id", "ana"]]);
+  });
+
+  it("reports a failure instead of zero", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { client } = fakeCount({ count: null, error: { message: "down" } });
+    expect(await countWaitingClaims(client, "ana")).toMatchObject({ status: 500 });
+  });
+});
 
 describe("status changes", () => {
   it.each([

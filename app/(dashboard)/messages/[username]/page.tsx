@@ -9,8 +9,11 @@ import { loadChat } from "@/lib/chats/chats";
 import { loadItem } from "@/lib/items/load-item";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+
+export const metadata: Metadata = { title: "Messages" };
 
 const PAGE_SIZE = 50;
 const MAX_SHOWN = 1000;

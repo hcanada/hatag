@@ -1,12 +1,16 @@
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
+import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/get-user-server";
 import { chatPath, loadChats } from "@/lib/chats/chats";
 import { getDateFromNow } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = { title: "Messages" };
 
 export default async function Messages() {
   await requireUser();
@@ -31,6 +35,9 @@ export default async function Messages() {
               To start a chat, open an item or a neighbor&apos;s profile and
               choose Message.
             </p>
+            <Button className="mt-6" asChild>
+              <Link href="/items">Browse items</Link>
+            </Button>
           </div>
         )}
 

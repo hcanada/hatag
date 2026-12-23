@@ -43,6 +43,24 @@ async function call(
   return result.ok ? { ok: true } : result;
 }
 
+/** How many Pending Claims there are on the user's own Items. */
+export async function countWaitingClaims(
+  supabase: Pick<SupabaseClient, "from">,
+  userId: string,
+): Promise<{ ok: true; body: { count: number } } | Failure> {
+  const { count, error } = await supabase
+    .from("claims")
+    .select("id,items!inner(user_id)", { count: "exact", head: true })
+    .eq("status", "pending")
+    // RLS also shows the user the Claims they sent themselves.
+    .eq("items.user_id", userId);
+  if (error) {
+    console.error("Counting the waiting Claims failed", error);
+    return { ok: false, status: 500, error: "Something went wrong" };
+  }
+  return { ok: true, body: { count: count ?? 0 } };
+}
+
 export const sendClaim = (supabase: Rpc, itemId: unknown) =>
   call(supabase, "send_claim", "p_item_id", itemId, {
     HG403: { status: 403, error: "You cannot claim your own item" },
