@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Serif_Display, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import BottomBar from "@/components/layout/bottom-bar";
+import Footer from "@/components/layout/footer";
 import NavBar from "@/components/layout/NavBar";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -51,6 +52,7 @@ export default function RootLayout({
           <div className="min-h-screen flex flex-col">
             <NavBar />
             <main className="flex-1 h-full min-h-0">{children}</main>
+            <Footer />
             <BottomBar />
             {/* Above the bottom bar on a phone. */}
             <Toaster closeButton richColors mobileOffset={{ bottom: 80 }} />

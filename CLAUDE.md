@@ -32,6 +32,8 @@ app/
     messages/       # The list of Chats, and [username]/ for one Chat
     profile/        # Redirects to the own /u/ page; edit/ for the name and bio
     settings/       # Email, "Change password" and "Delete account"
+    privacy/        # Privacy policy
+    terms/          # Terms
     u/[username]/   # Public profile
   api/              # Route handlers (mutations; GET only for the two NavBar icons)
     upload-item/
@@ -47,7 +49,7 @@ app/
     account/        # DELETE: the whole account
 components/
   ui/               # shadcn/ui primitives (do not edit manually — use `npx shadcn@latest add`)
-  layout/           # NavBar, BottomBar (phones), Wrapper, usePageShown()
+  layout/           # NavBar, BottomBar (phones), Footer, Wrapper, usePageShown()
   items/            # Item-related components
   places/           # Location picker and filter
   auth/             # Auth forms
@@ -56,6 +58,7 @@ components/
   profile/          # The form for the name and bio
   reports/          # The report form, and the button on the Item page
   settings/         # The forms to change the password and delete the account
+  legal/            # The frame of the privacy policy and the terms
   chats/            # The Chat itself, its menu, the Message button, the NavBar icon
   types/            # Shared TypeScript interfaces (Item, Profile, Claim, SearchParams)
 lib/
@@ -84,6 +87,8 @@ lib/
     item-preview.ts # The text on link previews in other apps
     item-images.ts  # Image rules, and every read and write of the Storage bucket
     prepare-photos.ts # Browser only: shrinks photos before upload and drops their GPS data
+  legal/
+    legal.ts        # Who runs Hatag, their contact email, the minimum age, the last change
   notifications/
     notifications.ts # Loads notifications, marks them read, and words them
   profile/
@@ -121,6 +126,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Link previews:** An Item page's metadata (`itemPreview`) shows its photo, title, place and description in other apps. Never add the Owner's name to it. Other pages use `app/opengraph-image.tsx`.
 - **Profiles:** Users can change only their name and bio; the database grants nothing else. Usernames are fixed, because profile and Chat links use them.
 - **Passwords:** They go from the browser straight to Supabase, never through a route handler or a log.
+- **Privacy policy and terms:** The policy must match what the app does. A change to what Hatag collects, shows, shares with another company, keeps or deletes also updates `/privacy`, and `LEGAL_UPDATED` in `lib/legal/legal.ts`. Both pages are drafts that no lawyer has reviewed. Never ask for a birth date: age is sensitive personal information in Philippine law.
 - **Date formatting:** Use `lib/date.ts` helpers (`getDateFromNow`, `formatMonthYear`), not raw Date methods.
 - **Wording on screen:** Use the `GLOSSARY.md` terms: "claim" (not "request"), "reject" (not "decline"), "reservation". For people, say "neighbor", "owner" or "the person it was reserved for", not "claimant". Say "claimed" only for an Item that was handed over. Never promise an email or a phone alert: notifications show only in the app.
 - **Failed loads:** When a page's query fails, log the error and show `<LoadError />`. Never show the empty state.

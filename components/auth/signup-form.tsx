@@ -10,6 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { authPath, safeRedirect } from "@/lib/auth/safe-redirect";
+import { MIN_AGE } from "@/lib/legal/legal";
 import {
   MAX_NAME_LENGTH,
   NAME_HINT,
@@ -171,6 +172,19 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
             </Field>
             <FieldGroup>
               <Field>
+                {/* New tabs, so that the form keeps what was filled in. */}
+                <FieldDescription className="text-center">
+                  By creating an account, you confirm that you are {MIN_AGE} or
+                  older and agree to the{" "}
+                  <Link href="/terms" target="_blank">
+                    terms
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/privacy" target="_blank">
+                    privacy policy
+                  </Link>
+                  .
+                </FieldDescription>
                 <Button type="submit" disabled={loading}>
                   {loading ? "Creating Account..." : "Create Account"}
                 </Button>

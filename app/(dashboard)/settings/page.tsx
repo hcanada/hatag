@@ -45,6 +45,27 @@ export default async function Settings() {
         <ChangePassword email={user.email ?? ""} />
       </section>
 
+      <section className="mt-12 space-y-3">
+        <h2 className="font-serif text-2xl">Your data</h2>
+        <p className="text-sm text-muted-foreground">
+          The{" "}
+          <Link
+            href="/privacy"
+            className="text-primary underline underline-offset-4"
+          >
+            privacy policy
+          </Link>{" "}
+          explains what we keep and for how long. The{" "}
+          <Link
+            href="/terms"
+            className="text-primary underline underline-offset-4"
+          >
+            terms
+          </Link>{" "}
+          are the rules for using Hatag.
+        </p>
+      </section>
+
       <section className="mt-12 space-y-5">
         <div>
           <h2 className="font-serif text-2xl">Delete account</h2>
