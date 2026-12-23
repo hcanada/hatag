@@ -35,6 +35,23 @@ type Auth = Pick<
 >;
 
 /**
+ * Logs in again with the user's password, to be sure that it is them. Returns
+ * what to tell them when it does not work.
+ */
+export async function checkCurrentPassword(
+  auth: Pick<Auth, "signInWithPassword">,
+  email: string,
+  password: string,
+): Promise<string | null> {
+  if (!password) return "Enter your password";
+  const { error } = await auth.signInWithPassword({ email, password });
+  if (!error) return null;
+  return error.code === "invalid_credentials"
+    ? "This is not your current password"
+    : explain(error.code);
+}
+
+/**
  * Changes the user's password, and logs them out everywhere else. Supabase
  * would accept a new password from anyone who holds an unlocked phone, so this
  * logs in with the current one first.
@@ -49,21 +66,8 @@ export async function changePassword(
   const errors = checkPasswords(input);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
-  const login = await auth.signInWithPassword({
-    email,
-    password: input.current,
-  });
-  if (login.error) {
-    return {
-      ok: false,
-      errors: {
-        current:
-          login.error.code === "invalid_credentials"
-            ? "This is not your current password"
-            : explain(login.error.code),
-      },
-    };
-  }
+  const problem = await checkCurrentPassword(auth, email, input.current);
+  if (problem) return { ok: false, errors: { current: problem } };
 
   const update = await auth.updateUser({ password: input.next });
   if (update.error) {

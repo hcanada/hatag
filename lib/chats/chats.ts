@@ -119,7 +119,7 @@ export async function loadChat(
 ): Promise<LoadedChat | Failure> {
   const { data: other, error: otherError } = await supabase
     .from("profiles")
-    .select("id,username,first_name,last_name")
+    .select("id,username,first_name,last_name,deleted_at")
     .eq("username", username)
     .maybeSingle();
   if (otherError) {

@@ -138,7 +138,7 @@ export default function Chat({
             <SafetyReminder />
             <p className="mt-3 text-center text-xs text-muted-foreground">
               Never send money for a free item. If you report this chat, its
-              latest messages are reviewed.
+              latest messages are reviewed. Messages are deleted after 6 months.
             </p>
           </div>
         )}
@@ -154,7 +154,11 @@ export default function Chat({
         </div>
       </div>
 
-      {isBlocked ? (
+      {other.deleted_at ? (
+        <p className="border-t border-border/60 py-5 text-center text-sm text-muted-foreground">
+          This person deleted their account.
+        </p>
+      ) : isBlocked ? (
         <p className="border-t border-border/60 py-5 text-center text-sm text-muted-foreground">
           You blocked this person. Unblock them from the menu to send messages.
         </p>

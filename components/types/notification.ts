@@ -25,8 +25,13 @@ export type Notification = {
   created_at: string;
 } & (
   | { type: ClaimNotificationType; claims: NotificationClaim }
-  /** For the Owner of the Item, so it is not about any one Claim. */
+  /**
+   * Not about a Claim that still exists: the first is for the Owner of the
+   * Item, and the others come from someone who deleted their account.
+   */
   | { type: "own_item_taken_down"; claims: null }
+  | { type: "claimant_left"; claims: null }
+  | { type: "owner_left"; claims: null }
 );
 
 /** What the bell shows. */

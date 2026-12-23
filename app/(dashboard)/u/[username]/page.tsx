@@ -22,6 +22,7 @@ export default async function PublicProfile({
     .from("profiles")
     .select("*")
     .eq("username", username)
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (profileError) {
