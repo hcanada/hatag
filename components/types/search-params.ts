@@ -3,4 +3,5 @@ export type SearchParams = Promise<{
   category?: string;
   province?: string;
   city?: string;
+  page?: string;
 }>;

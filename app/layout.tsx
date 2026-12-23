@@ -18,9 +18,17 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+// Vercel sets this to the site's domain. Link previews need full addresses.
+const siteHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
 export const metadata: Metadata = {
-  title: "Hatag",
+  metadataBase: new URL(
+    siteHost ? `https://${siteHost}` : "http://localhost:3000",
+  ),
+  title: { default: "Hatag", template: "%s · Hatag" },
   description: "Share and receive freely in your community.",
+  openGraph: { siteName: "Hatag", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

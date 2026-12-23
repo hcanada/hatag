@@ -9,6 +9,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { safeRedirect } from "@/lib/auth/safe-redirect";
+import {
+  MAX_NAME_LENGTH,
+  NAME_HINT,
+  NAME_PATTERN,
+} from "@/lib/profile/profile-fields";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -40,12 +45,12 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
       setLoading(false);
       return;
     }
-    if (!firstname) {
+    if (!firstname.trim()) {
       toast.warning("First name is required");
       setLoading(false);
       return;
     }
-    if (!lastname) {
+    if (!lastname.trim()) {
       toast.warning("Last name is required");
       setLoading(false);
       return;
@@ -56,8 +61,8 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
       password,
       options: {
         data: {
-          firstname,
-          lastname,
+          firstname: firstname.trim(),
+          lastname: lastname.trim(),
         },
       },
     });
@@ -107,8 +112,9 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                   placeholder="John"
                   value={firstname}
                   onChange={(e) => setFirstname(e.currentTarget.value)}
-                  pattern="^[A-Za-z ]+$"
-                  title="First name must only contain letters and numbers"
+                  pattern={NAME_PATTERN}
+                  maxLength={MAX_NAME_LENGTH}
+                  title={NAME_HINT}
                   required
                 />
               </Field>
@@ -120,8 +126,9 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                   placeholder="Doe"
                   value={lastname}
                   onChange={(e) => setLastname(e.currentTarget.value)}
-                  pattern="^[A-Za-z ]+$"
-                  title="Last name must only contain letters"
+                  pattern={NAME_PATTERN}
+                  maxLength={MAX_NAME_LENGTH}
+                  title={NAME_HINT}
                   required
                 />
               </Field>
