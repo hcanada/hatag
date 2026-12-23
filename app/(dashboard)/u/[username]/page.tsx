@@ -96,10 +96,10 @@ export default async function PublicProfile({
             <div className="flex justify-between items-center rounded-xl border border-primary/20 bg-primary/5 p-5 hover:bg-primary/10 transition-colors">
               <div>
                 <p className="font-serif text-lg text-primary">
-                  Manage claim requests
+                  Manage claims
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Review and respond to neighbors&apos; requests
+                  Review and respond to claims on your items
                 </p>
               </div>
               <div className="flex items-center gap-3">

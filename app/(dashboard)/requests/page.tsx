@@ -36,7 +36,7 @@ const TABS: ClaimTab[] = [
       icon: Inbox,
       iconClass: "text-muted-foreground",
       title: "Nothing pending",
-      text: "When neighbors request your items, their notes land here.",
+      text: "When neighbors claim your items, their claims land here.",
     },
   },
   {
@@ -45,8 +45,8 @@ const TABS: ClaimTab[] = [
     empty: {
       icon: CheckCircle2,
       iconClass: "text-primary",
-      title: "No approved requests",
-      text: "Approved claims will show up here, ready for handoff.",
+      title: "No approved claims",
+      text: "Approved claims show up here until you hand over the item.",
     },
   },
   {
@@ -65,8 +65,8 @@ const TABS: ClaimTab[] = [
     empty: {
       icon: XCircle,
       iconClass: "text-muted-foreground",
-      title: "No rejected requests",
-      text: "Politely declined requests are kept here for your records.",
+      title: "No rejected claims",
+      text: "Claims you did not choose are kept here for your records.",
     },
   },
   {
@@ -76,7 +76,7 @@ const TABS: ClaimTab[] = [
       icon: Ban,
       iconClass: "text-muted-foreground",
       title: "No cancelled reservations",
-      text: "Reservations that ended without a handoff are kept here.",
+      text: "Reservations that ended without a hand-over are kept here.",
     },
   },
 ];
@@ -113,7 +113,7 @@ export default async function Request({
             </p>
           </div>
           <h1 className="font-serif text-4xl md:text-5xl leading-tight">
-            Claim requests
+            Claims
           </h1>
           <p className="text-muted-foreground">
             Review and respond to neighbors who&apos;d like your items.
@@ -180,7 +180,7 @@ export default async function Request({
                     </div>
                     <div className="p-5 flex flex-col gap-2">
                       <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground capitalize">
-                        Requested by {claim.profiles.first_name}{" "}
+                        Claim from {claim.profiles.first_name}{" "}
                         {claim.profiles.last_name}
                       </p>
                       <h3 className="font-serif text-xl leading-tight">

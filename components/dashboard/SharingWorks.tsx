@@ -14,7 +14,7 @@ const project = [
     label: "Match",
     title: "Pick who it goes to",
     description:
-      "Requests arrive in your inbox. Approve the one that feels right — the others are politely declined.",
+      "Claims arrive in your inbox. Approve the one that feels right — the others are rejected for you.",
   },
   {
     step: "03",

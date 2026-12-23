@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Community free-items platform built with Next.js 16 (App Router) + Supabase. Users post items to give away; claimants request them; owners approve/reject. See `PRD.md` for full product spec.
+Community free-items platform built with Next.js 16 (App Router) + Supabase. Users post items to give away; claimants send claims; owners approve or reject them. See `PRD.md` for full product spec.
 
 ## Commands
 
@@ -27,7 +27,7 @@ app/
   (dashboard)/      # All authenticated/public pages
     items/          # Browse, detail, edit pages
     upload/         # Item upload page
-    requests/       # Claim requests page
+    requests/       # Claims on the Owner's Items
     profile/        # Private profile
     u/[username]/   # Public profile
   api/              # Route handlers (POST/PATCH only)
@@ -89,6 +89,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Categories:** The fixed list `CATEGORIES` in the same file, stored as short codes so labels can change. Show them with `categoryLabel`: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
 - **Item location:** Province → city → barangay, picked from official place data (PSGC, April 2024) in `lib/places/`, never from a live API. The forms send the city and barangay codes, and the server looks up the names. Items store both, because 114 city and town names are not unique; filter by code. Items from before the picker have no codes until they are edited. To update the data, follow `scripts/build-places.mjs`; the source package puts independent cities such as Cebu City under the wrong province, and the script corrects that. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
 - **Date formatting:** Use `lib/date.ts` helpers (`getDateFromNow`, `formatMonthYear`), not raw Date methods.
+- **Wording on screen:** Use the `GLOSSARY.md` terms: "claim" (not "request"), "reject" (not "decline"), "reservation". For people, say "neighbor", "owner" or "the person it was reserved for", not "claimant". Say "claimed" only for an Item that was handed over. Never say someone was notified: the app does not send notifications.
 - **Failed loads:** When a page's query fails, log the error and show `<LoadError />`. Never show the empty state.
 - **Toasts:** Use sonner (`toast.success()`, `toast.error()`).
 
