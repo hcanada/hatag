@@ -1,7 +1,7 @@
 import {
-  ContactEmail,
   LegalPage,
   LegalSection,
+  ReachUs,
 } from "@/components/legal/legal-page";
 import { MIN_AGE, OPERATOR } from "@/lib/legal/legal";
 import type { Metadata } from "next";
@@ -21,7 +21,7 @@ export default function Terms() {
       <LegalSection title="Who runs Hatag">
         <p>
           Hatag is run by {OPERATOR.name}. In these terms, “we” means{" "}
-          {OPERATOR.name}. You can reach us at <ContactEmail />.
+          {OPERATOR.name}. To reach us, <ReachUs />.
         </p>
       </LegalSection>
 
@@ -133,7 +133,7 @@ export default function Terms() {
         <p>
           We may take down an item, or suspend or delete an account, when someone
           breaks these terms or puts others at risk. If you think we made a
-          mistake, write to <ContactEmail />.
+          mistake, <ReachUs />.
         </p>
       </LegalSection>
 

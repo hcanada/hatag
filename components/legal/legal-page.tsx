@@ -43,10 +43,15 @@ export function LegalSection({
   );
 }
 
-export function ContactEmail() {
+/** How to reach whoever runs Hatag, to use after a comma or "please". */
+export function ReachUs() {
+  if (!OPERATOR.email) return "contact the person who invited you to Hatag";
   return (
-    <a href={`mailto:${OPERATOR.email}`} className="break-words">
-      {OPERATOR.email}
-    </a>
+    <>
+      write to{" "}
+      <a href={`mailto:${OPERATOR.email}`} className="break-words">
+        {OPERATOR.email}
+      </a>
+    </>
   );
 }

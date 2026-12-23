@@ -1,7 +1,7 @@
 import {
-  ContactEmail,
   LegalPage,
   LegalSection,
+  ReachUs,
 } from "@/components/legal/legal-page";
 import { MIN_AGE, OPERATOR } from "@/lib/legal/legal";
 import type { Metadata } from "next";
@@ -22,9 +22,9 @@ export default function Privacy() {
     >
       <LegalSection title="Who runs Hatag">
         <p>
-          Hatag is run by {OPERATOR.name}, who is responsible for your personal
-          data. In this policy, “we” means {OPERATOR.name}. For any question or
-          request about your data, write to <ContactEmail />.
+          Hatag is run by {OPERATOR.name}. They are responsible for your personal
+          data, and “we” in this policy means them. For any question or request
+          about your data, <ReachUs />.
         </p>
       </LegalSection>
 
@@ -188,8 +188,7 @@ export default function Privacy() {
         <p>
           People you chatted with keep the messages, under the name “Deleted
           user”, until the messages are 6 months old. Reports stay too, as
-          explained above. If you cannot log in, write to <ContactEmail /> from
-          the email address of your account.
+          explained above. If you cannot log in, <ReachUs />.
         </p>
       </LegalSection>
 
@@ -212,8 +211,7 @@ export default function Privacy() {
         </ul>
         <p>
           You can change your name and bio yourself in{" "}
-          <Link href="/profile/edit">your profile</Link>. For anything else, write
-          to <ContactEmail />. We may ask you to show that the account is yours.
+          <Link href="/profile/edit">your profile</Link>. For anything else, <ReachUs />. We may ask you to show that the account is yours.
         </p>
       </LegalSection>
 
@@ -229,7 +227,7 @@ export default function Privacy() {
       <LegalSection title="Age">
         <p>
           Hatag is for people aged {MIN_AGE} and over. If you think a younger
-          person has an account, write to <ContactEmail /> and we will delete it.
+          person has an account, <ReachUs /> and we will delete it.
         </p>
       </LegalSection>
 
