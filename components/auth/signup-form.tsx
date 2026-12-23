@@ -8,6 +8,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { authPath, safeRedirect } from "@/lib/auth/safe-redirect";
 import {
   MAX_NAME_LENGTH,
@@ -152,7 +153,7 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                 value={password}
                 onChange={(e) => setPassword(e.currentTarget.value)}
                 required
-                minLength={8}
+                minLength={MIN_PASSWORD_LENGTH}
               />
             </Field>
             <Field>
@@ -165,7 +166,7 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.currentTarget.value)}
                 required
-                minLength={8}
+                minLength={MIN_PASSWORD_LENGTH}
               />
             </Field>
             <FieldGroup>
