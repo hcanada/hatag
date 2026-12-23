@@ -12,6 +12,7 @@ import { readError } from "@/lib/read-error";
 import React, { useState } from "react";
 import { toast } from "sonner";
 import { findImageError, IMAGE_TYPES } from "@/lib/items/item-images";
+import { preparePhotos } from "@/lib/items/prepare-photos";
 
 const VALIDATION = {
   title: { min: 3, max: 100 },
@@ -24,6 +25,7 @@ const VALIDATION = {
 export default function Upload() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -35,27 +37,27 @@ export default function Upload() {
   const [files, setFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   // Handle file selection
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles: File[] = Array.from(e.currentTarget.files ?? []);
+    e.currentTarget.value = ""; // Reset input for re-selection
 
     if (selectedFiles.length === 0) return;
 
-    const imageError = findImageError([...files, ...selectedFiles]);
-    if (imageError) {
-      toast.error(imageError);
-      e.target.value = ""; // Reset input
+    setPreparing(true);
+    const prepared = await preparePhotos(selectedFiles, files.length);
+    setPreparing(false);
+    if (!prepared.ok) {
+      toast.error(prepared.error);
       return;
     }
 
     // Add to existing files (instead of replacing)
-    setFiles((prev) => [...prev, ...selectedFiles]);
+    setFiles((prev) => [...prev, ...prepared.photos]);
 
-    const newPreviewUrls = selectedFiles.map((file) =>
+    const newPreviewUrls = prepared.photos.map((file) =>
       URL.createObjectURL(file),
     );
     setPreviewUrls((prev) => [...prev, ...newPreviewUrls]);
-
-    e.target.value = ""; // Reset input for re-selection
   };
 
   const handleRemoveFile = (index: number) => {
@@ -326,12 +328,13 @@ export default function Upload() {
                     <label className="aspect-square rounded-lg border-2 border-dashed border-border hover:border-primary hover:bg-primary/5 cursor-pointer flex flex-col items-center justify-center transition-colors gap-1">
                       <ImageIcon className="h-6 w-6 text-muted-foreground" />
                       <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                        Add photo
+                        {preparing ? "Preparing..." : "Add photo"}
                       </span>
                       <Input
                         type="file"
                         accept={IMAGE_TYPES}
                         multiple
+                        disabled={preparing}
                         onChange={handleFileChange}
                         className="hidden"
                       />
@@ -343,7 +346,7 @@ export default function Upload() {
 
             <Button
               type="submit"
-              disabled={loading}
+              disabled={loading || preparing}
               size="lg"
               className="w-full sm:w-auto"
             >
