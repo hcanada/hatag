@@ -7,12 +7,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import type { Profile } from "@/components/types/item";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   HandHeart,
   Inbox,
   LogOut,
-  Settings,
   SunMoon,
   UserRoundPen,
 } from "lucide-react";
@@ -21,7 +21,11 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-export default function NavBarMenu({ data }: { data: { username: string } }) {
+export default function NavBarMenu({
+  data,
+}: {
+  data: Pick<Profile, "username" | "first_name" | "last_name">;
+}) {
   const { username } = data;
   const supabase = createClient();
   const route = useRouter();
@@ -42,8 +46,10 @@ export default function NavBarMenu({ data }: { data: { username: string } }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Avatar className="md:size-10">
-          <AvatarImage src="https://github.com/hcanada.png" />
-          <AvatarFallback>CN</AvatarFallback>
+          <AvatarFallback className="bg-primary/15 font-serif text-primary capitalize">
+            {data.first_name?.[0]}
+            {data.last_name?.[0]}
+          </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="start">
@@ -66,9 +72,6 @@ export default function NavBarMenu({ data }: { data: { username: string } }) {
           </Link>
           <DropdownMenuItem onClick={handleChangeTheme}>
             <SunMoon /> {theme === "dark" ? "Light Mode" : "Dark Mode"}
-          </DropdownMenuItem>
-          <DropdownMenuItem>
-            <Settings /> Settings
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuItem onClick={handleSignOut}>

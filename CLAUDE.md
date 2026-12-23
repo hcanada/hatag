@@ -61,6 +61,7 @@ lib/
     call-function.ts # callFunction(): calls a SQL function and maps its HG4xx codes
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
+    safe-redirect.ts     # safeRedirect(): keeps ?redirect= after login on this site
   chats/
     chats.ts        # Chats, Messages, Blocks and Reports
   claims/

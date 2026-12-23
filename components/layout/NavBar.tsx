@@ -14,7 +14,7 @@ export default async function NavBar() {
 
   const { data } = await supabase
     .from("profiles")
-    .select("username")
+    .select("username,first_name,last_name")
     .eq("id", user?.id)
     .single();
   return (

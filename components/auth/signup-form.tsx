@@ -8,6 +8,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { safeRedirect } from "@/lib/auth/safe-redirect";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,9 +17,7 @@ import { toast } from "sonner";
 
 export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
   const searchParams = useSearchParams();
-  const redirectParam = searchParams.get("redirect");
-  const redirectTo =
-    redirectParam && redirectParam.startsWith("/") ? redirectParam : "/";
+  const redirectTo = safeRedirect(searchParams.get("redirect"));
 
   const supabase = createClient();
   const route = useRouter();
