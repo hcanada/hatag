@@ -30,7 +30,7 @@ app/
     requests/       # Claims on the Owner's Items
     my-claims/      # Claims the user sent
     messages/       # The list of Chats, and [username]/ for one Chat
-    profile/        # Private profile, and edit/ for the name and bio
+    profile/        # Redirects to the own /u/ page; edit/ for the name and bio
     u/[username]/   # Public profile
   api/              # Route handlers (mutations; GET only for the two NavBar icons)
     upload-item/
@@ -45,7 +45,7 @@ app/
     profile/
 components/
   ui/               # shadcn/ui primitives (do not edit manually — use `npx shadcn@latest add`)
-  layout/           # NavBar, Wrapper, usePageShown()
+  layout/           # NavBar, BottomBar (phones), Wrapper, usePageShown()
   items/            # Item-related components
   places/           # Location picker and filter
   auth/             # Auth forms
@@ -63,7 +63,7 @@ lib/
     call-function.ts # callFunction(): calls a SQL function and maps its HG4xx codes
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
-    safe-redirect.ts     # safeRedirect(): keeps ?redirect= after login on this site
+    safe-redirect.ts     # safeRedirect(): keeps ?redirect= after login on this site; authPath()
   chats/
     chats.ts        # Chats, Messages, Blocks and Reports
   claims/
@@ -107,6 +107,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Item form rules:** `validateItemFields` in `lib/items/item-fields.ts` checks every field except the photos. The upload form, the edit form and both route handlers use it; the server never trusts the form's own check.
 - **Categories:** The fixed list `CATEGORIES` in the same file, stored as short codes so labels can change. Show them with `categoryLabel`: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
 - **Item location:** Province → city → barangay, picked from official place data (PSGC, April 2024) in `lib/places/`, never from a live API. The forms send the city and barangay codes, and the server looks up the names. Items store both, because 114 city and town names are not unique; filter by code. Items from before the picker have no codes until they are edited. To update the data, follow `scripts/build-places.mjs`; the source package puts independent cities such as Cebu City under the wrong province, and the script corrects that. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
+- **Main links:** The NavBar has no room for them on a phone, so a new main link also needs a place in `components/layout/bottom-bar.tsx`. Link to login or sign-up with `authPath`, so people come back to where they were.
 - **Browse:** The Browse page and the home page list only Available Items. Reserved and Claimed Items still open from a direct link and show on their Owner's profile.
 - **Link previews:** An Item page's metadata (`itemPreview`) shows its photo, title, place and description in other apps. Never add the Owner's name to it. Other pages use `app/opengraph-image.tsx`.
 - **Profiles:** Users can change only their name and bio; the database grants nothing else. Usernames are fixed, because profile and Chat links use them.

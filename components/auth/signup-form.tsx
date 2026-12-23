@@ -8,7 +8,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { safeRedirect } from "@/lib/auth/safe-redirect";
+import { authPath, safeRedirect } from "@/lib/auth/safe-redirect";
 import {
   MAX_NAME_LENGTH,
   NAME_HINT,
@@ -176,7 +176,7 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                 <FieldDescription className="px-6 text-center">
                   Already have an account?{" "}
                   <Link
-                    href="/login"
+                    href={authPath("/login", redirectTo)}
                     className="text-primary font-medium hover:underline underline-offset-4"
                   >
                     Sign in
