@@ -46,7 +46,11 @@ _Avoid_: request, claim request
 A Claim waiting for the Owner's decision.
 
 **Approved**:
-The one Claim the Owner chose for an Item. Approving it starts the Reservation.
+The one Claim the Owner chose for an Item. Approving it starts the Reservation, and the Claim stays Approved only while the Reservation lasts.
+
+**Completed**:
+An Approved Claim whose Item has been handed over to the Claimant. This is final.
+_Avoid_: done, fulfilled
 
 **Rejected**:
 A Pending Claim that was not chosen: the Owner turned it down, approved a different Claim, or deleted the Item.

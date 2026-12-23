@@ -102,7 +102,6 @@ export async function PATCH(
   const { error } = await supabase
     .from("items")
     .update({
-      user_id: user.id,
       title,
       description,
       category,

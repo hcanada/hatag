@@ -53,8 +53,7 @@ export default async function PublicProfile({
       ? supabase
           .from("claims")
           .select("id, items!inner(user_id)")
-          .neq("status", "rejected")
-          .neq("items.status", "claimed")
+          .eq("status", "pending")
           .eq("items.user_id", profileData.id)
       : Promise.resolve({ data: [], error: null }),
   ]);

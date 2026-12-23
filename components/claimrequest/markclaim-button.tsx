@@ -29,7 +29,6 @@ export default function MarkClaimButton({ data }: ApproveRejectButtonProps) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         id: data.id,
-        item_id: data.items.id,
         action,
       }),
     });

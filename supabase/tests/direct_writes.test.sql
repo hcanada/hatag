@@ -1,0 +1,58 @@
+-- Tests that clients cannot change a status except through the functions
+-- (ADR 0001), and can still write an Item's descriptive fields.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(17);
+
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000000a', 'owner@test.local', '{"firstname":"owner","lastname":"test"}'),
+  ('00000000-0000-0000-0000-00000000000b', 'ana@test.local', '{"firstname":"ana","lastname":"test"}');
+insert into public.items (id, user_id, title) values
+  (9001, '00000000-0000-0000-0000-00000000000a', 'chair');
+insert into public.claims (id, item_id, user_id, status) overriding system value values
+  (9101, 9001, '00000000-0000-0000-0000-00000000000b', 'pending');
+
+-- The Owner
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+set local role authenticated;
+
+select throws_ok($$update public.items set status = 'claimed' where id = 9001$$, '42501', null, 'cannot write items.status');
+select throws_ok($$update public.items set claimed_by = null where id = 9001$$, '42501', null, 'cannot write items.claimed_by');
+select throws_ok($$update public.items set deleted_at = now() where id = 9001$$, '42501', null, 'cannot write items.deleted_at');
+select throws_ok($$update public.items set user_id = user_id where id = 9001$$, '42501', null, 'cannot write items.user_id');
+select throws_ok($$delete from public.items where id = 9001$$, '42501', null, 'cannot delete an Item row');
+select throws_ok(
+  $$insert into public.items (user_id, title, status) values ('00000000-0000-0000-0000-00000000000a', 'x', 'claimed')$$,
+  '42501', null, 'cannot post an Item with a chosen status');
+select throws_ok($$update public.claims set status = 'approved' where id = 9101$$, '42501', null, 'cannot update a Claim');
+select throws_ok($$delete from public.claims where id = 9101$$, '42501', null, 'cannot delete a Claim');
+
+select lives_ok(
+  $$insert into public.items (user_id, title, description, category, images, city, barangay)
+    values ('00000000-0000-0000-0000-00000000000a', 'lamp', 'd', 'c', '{}', 'c', 'b')$$,
+  'can post an Item');
+select is((select status from public.items where title = 'lamp'), 'available', 'a new Item is Available');
+select lives_ok(
+  $$update public.items set title = 'big chair', description = 'd', category = 'c', images = '{}',
+    city = 'c', barangay = 'b', updated_at = now() where id = 9001$$,
+  'can edit the descriptive fields');
+select is((select title from public.items where id = 9001), 'big chair', 'the edit is saved');
+
+-- A Claimant
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select throws_ok(
+  $$insert into public.claims (item_id, user_id, status) values (9001, '00000000-0000-0000-0000-00000000000b', 'approved')$$,
+  '42501', null, 'a Claimant cannot insert a Claim');
+select is((select count(*)::int from public.claims), 1, 'a Claimant can still read their own Claims');
+
+-- A visitor
+reset role;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+select is((select count(*)::int from public.items where id = 9001), 1, 'a visitor can still read Items');
+select is((select count(*)::int from public.claims), 0, 'a visitor sees no Claims, without an error');
+select throws_ok($$insert into public.items (user_id, title) values ('00000000-0000-0000-0000-00000000000a', 'x')$$,
+  '42501', null, 'a visitor cannot post an Item');
+
+select * from finish();
+rollback;

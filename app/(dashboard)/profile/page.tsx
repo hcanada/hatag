@@ -25,8 +25,7 @@ export default async function Profile() {
     supabase
       .from("claims")
       .select("items!inner(user_id)")
-      .neq("status", "rejected")
-      .neq("items.status", "claimed")
+      .eq("status", "pending")
       .eq("items.user_id", user.id),
   ]);
   if (itemsError || claimError) return;
