@@ -1,4 +1,6 @@
 "use client";
+import CountBadge from "@/components/layout/count-badge";
+import { usePageShown } from "@/components/layout/use-page-shown";
 import type { NotificationList } from "@/components/types/notification";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,8 +13,7 @@ import { describeNotification } from "@/lib/notifications/notifications";
 import { cn } from "@/lib/utils";
 import { Bell } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 async function fetchNotifications(): Promise<NotificationList | null> {
   try {
@@ -38,7 +39,6 @@ async function markRead(newestId: number) {
 
 /** Checks for news on every page change and whenever the tab is shown again. */
 export default function NotificationBell() {
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<NotificationList | null>(null);
   const [failed, setFailed] = useState(false);
@@ -58,16 +58,7 @@ export default function NotificationBell() {
     return loaded;
   };
 
-  useEffect(() => {
-    const loadIfVisible = () => {
-      if (document.visibilityState === "visible") load();
-    };
-    loadIfVisible();
-    document.addEventListener("visibilitychange", loadIfVisible);
-    return () => {
-      document.removeEventListener("visibilitychange", loadIfVisible);
-    };
-  }, [pathname]);
+  usePageShown(load);
 
   const handleOpenChange = async (nextOpen: boolean) => {
     setOpen(nextOpen);
@@ -94,11 +85,7 @@ export default function NotificationBell() {
           }
         >
           <Bell className="size-5" />
-          {unread > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 rounded-full bg-destructive text-white text-[11px] font-bold flex items-center justify-center">
-              {unread > 99 ? "99+" : unread}
-            </span>
-          )}
+          <CountBadge count={unread} />
         </Button>
       </PopoverTrigger>
       <PopoverContent

@@ -61,6 +61,13 @@ describe("status changes", () => {
     expect(await sendClaim(fakeSupabase("HG409").client, 7)).toMatchObject({
       error: "This item is no longer available",
     });
+    expect(await sendClaim(fakeSupabase("HG423").client, 7)).toMatchObject({
+      status: 403,
+      error: "You can't claim this item",
+    });
+    expect(await sendClaim(fakeSupabase("HG429").client, 7)).toMatchObject({
+      status: 429,
+    });
   });
 
   it("logs an unexpected error without showing its detail to the user", async () => {

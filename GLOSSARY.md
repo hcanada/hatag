@@ -69,3 +69,21 @@ _Avoid_: cancelled, retracted
 **Notification**:
 A short message inside the app telling an Owner or a Claimant what someone else did to an Item or Claim of theirs. Nobody gets one for their own action.
 _Avoid_: alert, message
+
+## Chat
+
+**Chat**:
+The one ongoing conversation between two users. It is not tied to an Item or a Claim.
+_Avoid_: conversation, thread, inbox
+
+**Message**:
+A text one user wrote to the other in their Chat. It can mention the Item it is about.
+_Avoid_: using it for a Notification
+
+**Block**:
+One user's decision to end contact with another. Neither can message the other, and the blocked user cannot claim the blocker's Items.
+_Avoid_: ban, mute
+
+**Report**:
+A user's complaint about the other person in a Chat, with a copy of the latest Messages, for whoever runs Hatag to review.
+_Avoid_: flag

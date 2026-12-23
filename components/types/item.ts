@@ -37,10 +37,11 @@ export interface MyClaim {
   item_id: number;
   item_title: string;
   item_deleted: boolean;
-  /** Null, like the city and barangay, when the Item is Deleted. */
+  /** Null, like the fields below, when the Item is Deleted. */
   item_image: string | null;
   item_city: string | null;
   item_barangay: string | null;
+  owner_username: string | null;
 }
 
 export interface Item {

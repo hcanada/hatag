@@ -29,23 +29,28 @@ app/
     upload/         # Item upload page
     requests/       # Claims on the Owner's Items
     my-claims/      # Claims the user sent
+    messages/       # The list of Chats, and [username]/ for one Chat
     profile/        # Private profile
     u/[username]/   # Public profile
-  api/              # Route handlers (mutations; the only GET is notifications)
+  api/              # Route handlers (mutations; GET only for the two NavBar icons)
     upload-item/
     edit-item/[item_id]/
     delete-item/[item_id]/
     claims/
     requestclaim/
     notifications/  # GET: the bell's list; PATCH: mark as read
+    messages/       # GET: unread Chats; POST: send; PATCH: mark as read
+    blocks/
+    reports/
 components/
   ui/               # shadcn/ui primitives (do not edit manually — use `npx shadcn@latest add`)
-  layout/           # NavBar, Wrapper
+  layout/           # NavBar, Wrapper, usePageShown()
   items/            # Item-related components
   places/           # Location picker and filter
   auth/             # Auth forms
   claimrequest/     # Claim action buttons
   notifications/    # The bell in the NavBar
+  chats/            # The Chat itself, its menu, the Message button, the NavBar icon
   types/            # Shared TypeScript interfaces (Item, Profile, Claim, SearchParams)
 lib/
   supabase/         # Server + client Supabase helpers
@@ -53,8 +58,11 @@ lib/
     client.ts       # createClient() for Client Components
   api/
     user-route.ts   # userRoute(): wrapper for every route handler; parseId()
+    call-function.ts # callFunction(): calls a SQL function and maps its HG4xx codes
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
+  chats/
+    chats.ts        # Chats, Messages, Blocks and Reports
   claims/
     claims.ts       # Every Item and Claim status change; calls the SQL functions
   items/
@@ -76,7 +84,7 @@ middleware.ts       # Auth guards + /@username rewrite
 
 ## Architecture Rules
 
-- **Server Components** fetch data. **Client Components** handle interaction. Do not mix these.
+- **Server Components** fetch data. **Client Components** handle interaction. Do not mix these. The one exception is `components/chats/chat.tsx`, which gets new Messages live through Supabase Realtime.
 - Data fetching uses `createClient()` from `lib/supabase/server.ts` — never import the client helper in server code.
 - Mutations go through **Route Handlers** (`app/api/`), not Server Actions.
 - Wrap every route handler in `userRoute` (`lib/api/user-route.ts`): it answers 401 when logged out and turns a `{ ok: false, status, error }` result into the response. Check ownership before mutating, except for status changes: there the SQL function is the ownership check (ADR 0001).
@@ -151,13 +159,23 @@ Notifications:
 - A rejection reads the same in both cases. Do not add anything a Claimant can read that shows which one it was. `end_reservation`, which `cancel_reservation` and `withdraw_claim` share, finds them by `claims.updated_at`, which `approve_claim` sets to the same time on the chosen and the rejected Claims.
 - The bell loads on each page change and when the tab is shown again. It is not live.
 
+Chat:
+
+- Two people share one Chat, however many Items they talk about. Its page is `/messages/<username>`; link to it with `chatPath`. The first Message creates it.
+- Anyone can message anyone. There is no search for people, on purpose.
+- Messages are written only by the SQL function `send_message`, which checks Blocks and the limits: 20 Messages a minute and 10 new Chats a day. `send_claim` allows 3 Claims a day on the same Item, and none on the Items of someone who blocked you.
+- Nobody is told that they were blocked, and nobody can see whether their Message was read. Do not add anything a client can read that shows either one; the read positions in `chats` are not granted.
+- Show Messages as plain text. Links must not be clickable.
+- Reports are read only in the Supabase dashboard, in the table `reports`. Each has a copy of the last 20 Messages.
+- Only an open Chat has a live connection: Supabase's free plan allows 200 at once. The icon in the NavBar counts on each page change and when the tab is shown again.
+
 Accepted limit:
 
 - The database has no length or category checks on Item fields, so a direct Supabase write can skip the shared form rules. It only affects the Owner's own Item.
 
 ## Protected Routes
 
-Middleware guards: `/upload`, `/requests`, `/my-claims`, `/items/:id/edit`. Unauthenticated users are redirected to `/login?redirect=<path>`. Logged-in users are blocked from `/login` and `/signup`.
+Middleware guards: `/upload`, `/requests`, `/my-claims`, `/messages`, `/items/:id/edit`. Unauthenticated users are redirected to `/login?redirect=<path>`. Logged-in users are blocked from `/login` and `/signup`.
 
 ## Agent skills
 

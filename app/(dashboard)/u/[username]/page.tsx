@@ -1,3 +1,4 @@
+import MessageButton from "@/components/chats/message-button";
 import { ItemsFilter } from "@/components/items/item-filter";
 import ItemsList from "@/components/items/items-list";
 import Wrapper from "@/components/layout/Wrapper";
@@ -12,7 +13,8 @@ export default async function PublicProfile({
 }: {
   params: Promise<{ username: string }>;
 }) {
-  const { username } = await params;
+  // Sign-up puts the first name in it, which may have a space.
+  const username = decodeURIComponent((await params).username);
   const supabase = await createClient();
   const { data: profileData, error: profileError } = await supabase
     .from("profiles")
@@ -88,6 +90,7 @@ export default async function PublicProfile({
             <p className="text-sm text-muted-foreground">
               Member since {formatMonthYear(profileData.created_at)}
             </p>
+            {!isOwner && <MessageButton username={profileData.username} />}
           </div>
         </section>
 

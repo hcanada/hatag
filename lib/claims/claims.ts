@@ -1,3 +1,4 @@
+import { callFunction, type FailureMap } from "@/lib/api/call-function";
 import type { Failure } from "@/lib/api/user-route";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -9,7 +10,7 @@ export type ClaimResult = { ok: true } | Failure;
 
 type Rpc = Pick<SupabaseClient, "rpc">;
 
-const failures: Record<string, { status: number; error: string }> = {
+const failures: FailureMap = {
   HG401: { status: 401, error: "Please log in" },
   HG403: { status: 403, error: "You are not allowed to do that" },
   HG404: { status: 404, error: "Item or claim not found" },
@@ -28,31 +29,30 @@ async function call(
   fn: string,
   param: "p_item_id" | "p_claim_id",
   id: unknown,
-  messages: Record<string, string> = {},
+  messages: FailureMap = {},
 ): Promise<ClaimResult> {
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) {
     return { ok: false, status: 400, error: "Invalid ID" };
   }
-
-  const { error } = await supabase.rpc(fn, { [param]: id });
-  if (!error) return { ok: true };
-
-  const failure = failures[error.code];
-  if (!failure) {
-    console.error(`${fn} failed`, error);
-    return { ok: false, status: 500, error: "Something went wrong" };
-  }
-  return {
-    ok: false,
-    status: failure.status,
-    error: messages[error.code] ?? failure.error,
-  };
+  const result = await callFunction(
+    supabase,
+    fn,
+    { [param]: id },
+    { ...failures, ...messages },
+  );
+  return result.ok ? { ok: true } : result;
 }
 
 export const sendClaim = (supabase: Rpc, itemId: unknown) =>
   call(supabase, "send_claim", "p_item_id", itemId, {
-    HG403: "You cannot claim your own item",
-    HG409: "This item is no longer available",
+    HG403: { status: 403, error: "You cannot claim your own item" },
+    HG409: { status: 409, error: "This item is no longer available" },
+    // Blocked by the Owner. They are not told that.
+    HG423: { status: 403, error: "You can't claim this item" },
+    HG429: {
+      status: 429,
+      error: "You have claimed this item 3 times today. Try again tomorrow.",
+    },
   });
 
 export const approveClaim = (supabase: Rpc, claimId: unknown) =>
