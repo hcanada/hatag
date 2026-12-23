@@ -8,7 +8,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { LogOut, Settings, SunMoon, UserRoundPen } from "lucide-react";
+import {
+  HandHeart,
+  Inbox,
+  LogOut,
+  Settings,
+  SunMoon,
+  UserRoundPen,
+} from "lucide-react";
 import { useTheme } from "next-themes";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -45,6 +52,16 @@ export default function NavBarMenu({ data }: { data: { username: string } }) {
           <Link href={"/@" + username}>
             <DropdownMenuItem>
               <UserRoundPen /> Profile
+            </DropdownMenuItem>
+          </Link>
+          <Link href="/my-claims">
+            <DropdownMenuItem>
+              <HandHeart /> My claims
+            </DropdownMenuItem>
+          </Link>
+          <Link href="/requests">
+            <DropdownMenuItem>
+              <Inbox /> Claims on my items
             </DropdownMenuItem>
           </Link>
           <DropdownMenuItem onClick={handleChangeTheme}>

@@ -28,14 +28,16 @@ app/
     items/          # Browse, detail, edit pages
     upload/         # Item upload page
     requests/       # Claims on the Owner's Items
+    my-claims/      # Claims the user sent
     profile/        # Private profile
     u/[username]/   # Public profile
-  api/              # Route handlers (POST/PATCH only)
+  api/              # Route handlers (mutations; the only GET is notifications)
     upload-item/
     edit-item/[item_id]/
     delete-item/[item_id]/
     claims/
     requestclaim/
+    notifications/  # GET: the bell's list; PATCH: mark as read
 components/
   ui/               # shadcn/ui primitives (do not edit manually — use `npx shadcn@latest add`)
   layout/           # NavBar, Wrapper
@@ -43,6 +45,7 @@ components/
   places/           # Location picker and filter
   auth/             # Auth forms
   claimrequest/     # Claim action buttons
+  notifications/    # The bell in the NavBar
   types/            # Shared TypeScript interfaces (Item, Profile, Claim, SearchParams)
 lib/
   supabase/         # Server + client Supabase helpers
@@ -60,6 +63,8 @@ lib/
     item-view.ts    # What an Item is to the person looking at it
     item-images.ts  # Image rules, and every read and write of the Storage bucket
     prepare-photos.ts # Browser only: shrinks photos before upload and drops their GPS data
+  notifications/
+    notifications.ts # Loads notifications, marks them read, and words them
   places/
     places.ts       # Provinces, cities and barangays; findLocation()
     data/           # Built by scripts/build-places.mjs. Do not edit by hand
@@ -89,7 +94,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Categories:** The fixed list `CATEGORIES` in the same file, stored as short codes so labels can change. Show them with `categoryLabel`: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
 - **Item location:** Province → city → barangay, picked from official place data (PSGC, April 2024) in `lib/places/`, never from a live API. The forms send the city and barangay codes, and the server looks up the names. Items store both, because 114 city and town names are not unique; filter by code. Items from before the picker have no codes until they are edited. To update the data, follow `scripts/build-places.mjs`; the source package puts independent cities such as Cebu City under the wrong province, and the script corrects that. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
 - **Date formatting:** Use `lib/date.ts` helpers (`getDateFromNow`, `formatMonthYear`), not raw Date methods.
-- **Wording on screen:** Use the `GLOSSARY.md` terms: "claim" (not "request"), "reject" (not "decline"), "reservation". For people, say "neighbor", "owner" or "the person it was reserved for", not "claimant". Say "claimed" only for an Item that was handed over. Never say someone was notified: the app does not send notifications.
+- **Wording on screen:** Use the `GLOSSARY.md` terms: "claim" (not "request"), "reject" (not "decline"), "reservation". For people, say "neighbor", "owner" or "the person it was reserved for", not "claimant". Say "claimed" only for an Item that was handed over. Never promise an email or a phone alert: notifications show only in the app.
 - **Failed loads:** When a page's query fails, log the error and show `<LoadError />`. Never show the empty state.
 - **Toasts:** Use sonner (`toast.success()`, `toast.error()`).
 
@@ -137,7 +142,15 @@ Rules (intended behaviour):
 - Status changes go only through SQL functions, never direct table writes (see `docs/adr/0001-status-changes-only-through-sql-functions.md`).
 - Owners may delete an Item in any state. Pending Claims become Rejected and an Approved Claim becomes Cancelled.
 - Claimants cannot withdraw a Claim (not supported yet).
-- A Deleted Item is a 404 for everyone, including its Owner.
+- A Deleted Item is a 404 for everyone, including its Owner. Claimants still see its title in "My claims", through the SQL function `my_claims`, because RLS hides the Item from them.
+
+Notifications:
+
+- The status functions insert them, in the same transaction as the change. A new status change must decide who to tell, and a test in `supabase/tests/notifications.test.sql` must cover it.
+- The Owner hears about a new Claim. A Claimant hears when their Claim is approved or rejected, their Reservation is cancelled, or the Item is deleted while their Claim is open. A hand-over tells nobody.
+- When a Reservation is cancelled, the Claimants who were Rejected because that Claim was approved hear that the Item is available again. Those the Owner rejected directly do not.
+- A rejection reads the same in both cases. Do not add anything a Claimant can read that shows which one it was. `cancel_reservation` finds them by `claims.updated_at`, which `approve_claim` sets to the same time on the chosen and the rejected Claims.
+- The bell loads on each page change and when the tab is shown again. It is not live.
 
 Accepted limit:
 
@@ -145,7 +158,7 @@ Accepted limit:
 
 ## Protected Routes
 
-Middleware guards: `/upload`, `/requests`, `/items/:id/edit`. Unauthenticated users are redirected to `/login?redirect=<path>`. Logged-in users are blocked from `/login` and `/signup`.
+Middleware guards: `/upload`, `/requests`, `/my-claims`, `/items/:id/edit`. Unauthenticated users are redirected to `/login?redirect=<path>`. Logged-in users are blocked from `/login` and `/signup`.
 
 ## Agent skills
 

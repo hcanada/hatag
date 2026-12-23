@@ -35,7 +35,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  const protectedPaths = ["/upload", "/requests"];
+  const protectedPaths = ["/upload", "/requests", "/my-claims"];
   const isEditRoute = request.nextUrl.pathname.match(/^\/items\/\d+\/edit$/);
 
   // If not logged in and trying to access upload
@@ -57,6 +57,7 @@ export const config = {
   matcher: [
     "/upload",
     "/requests",
+    "/my-claims",
     "/items/:id/edit",
     "/login",
     "/signup",

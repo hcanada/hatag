@@ -113,7 +113,7 @@ export default async function Request({
             </p>
           </div>
           <h1 className="font-serif text-4xl md:text-5xl leading-tight">
-            Claims
+            Claims on my items
           </h1>
           <p className="text-muted-foreground">
             Review and respond to neighbors who&apos;d like your items.

@@ -59,3 +59,9 @@ _Avoid_: using it for a Claim whose Reservation was cancelled
 **Cancelled**:
 An Approved Claim whose Reservation ended without the Item being handed over, either because the Owner cancelled it (for example, the Claimant did not show up) or because the Owner deleted the Item.
 _Avoid_: rejected
+
+## Notifications
+
+**Notification**:
+A short message inside the app telling an Owner or a Claimant what someone else did to an Item or Claim of theirs. Nobody gets one for their own action.
+_Avoid_: alert, message
