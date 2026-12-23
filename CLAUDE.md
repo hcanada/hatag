@@ -167,6 +167,7 @@ Rules (intended behaviour):
 - Owners may edit an Item only while it is Available.
 - Status changes go only through SQL functions, never direct table writes (see `docs/adr/0001-status-changes-only-through-sql-functions.md`).
 - Owners may delete an Item in any state. Pending Claims become Rejected and an Approved Claim becomes Cancelled.
+- Only the Owner and the Claimant may learn who an Item is reserved for or was given to. The Approved or Completed Claim is the only record of it. Never store it on `items`, which everyone can read.
 - A Deleted Item is a 404 for everyone, including its Owner. Claimants still see its title in "My claims", through the SQL function `my_claims`, because RLS hides the Item from them.
 
 Notifications:

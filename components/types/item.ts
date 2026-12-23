@@ -61,6 +61,5 @@ export interface Item {
   status: ItemStatus;
   created_at: Date;
   deleted_at: Date;
-  claimed_by: string | null;
   profiles: Profile;
 }

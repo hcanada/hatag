@@ -17,14 +17,14 @@ select ('00000000-0000-0000-0000-00000000000' || c)::uuid, c || '@test.local',
 from unnest(array['a','b','c']) c;
 
 alter table public.items alter column images set default '{x.jpg}';
-insert into public.items (id, user_id, title, description, status, claimed_by, deleted_at) values
-  (9001, '00000000-0000-0000-0000-00000000000a', 'fake phone', 'send money first', 'available', null, null),
-  (9002, '00000000-0000-0000-0000-00000000000a', 'reserved', 'd', 'reserved', '00000000-0000-0000-0000-00000000000b', null),
-  (9003, '00000000-0000-0000-0000-00000000000a', 'gone', 'd', 'available', null, now()),
-  (9004, '00000000-0000-0000-0000-00000000000a', 'four', 'd', 'available', null, null),
-  (9005, '00000000-0000-0000-0000-00000000000a', 'five', 'd', 'available', null, null),
-  (9006, '00000000-0000-0000-0000-00000000000a', 'six', 'd', 'available', null, null),
-  (9007, '00000000-0000-0000-0000-00000000000a', 'seven', 'd', 'claimed', '00000000-0000-0000-0000-00000000000c', null);
+insert into public.items (id, user_id, title, description, status, deleted_at) values
+  (9001, '00000000-0000-0000-0000-00000000000a', 'fake phone', 'send money first', 'available', null),
+  (9002, '00000000-0000-0000-0000-00000000000a', 'reserved', 'd', 'reserved', null),
+  (9003, '00000000-0000-0000-0000-00000000000a', 'gone', 'd', 'available', now()),
+  (9004, '00000000-0000-0000-0000-00000000000a', 'four', 'd', 'available', null),
+  (9005, '00000000-0000-0000-0000-00000000000a', 'five', 'd', 'available', null),
+  (9006, '00000000-0000-0000-0000-00000000000a', 'six', 'd', 'available', null),
+  (9007, '00000000-0000-0000-0000-00000000000a', 'seven', 'd', 'claimed', null);
 insert into public.claims (id, item_id, user_id, status) overriding system value values
   (9101, 9001, '00000000-0000-0000-0000-00000000000b', 'pending'),
   (9102, 9001, '00000000-0000-0000-0000-00000000000c', 'rejected'),

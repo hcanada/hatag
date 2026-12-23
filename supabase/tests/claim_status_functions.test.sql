@@ -17,7 +17,10 @@ create function test.login(p_user_id uuid) returns void language sql as $$
 $$;
 
 create function test.item(p_id bigint) returns text language sql security definer as $$
-  select status || case when claimed_by is null then '' else ' for ' || (select first_name from public.profiles where id = claimed_by) end
+  select status || coalesce((
+      select ' for ' || profiles.first_name from public.claims join public.profiles on profiles.id = claims.user_id
+      where claims.item_id = p_id and claims.status in ('approved', 'completed')
+    ), '')
     || case when deleted_at is null then '' else ' (deleted)' end
   from public.items where id = p_id;
 $$;
@@ -33,16 +36,16 @@ insert into auth.users (id, email, raw_user_meta_data) values
 
 -- Items 9001-9009, all owned by "owner". Every Item needs an image.
 alter table public.items alter column images set default '{x.jpg}';
-insert into public.items (id, user_id, title, status, claimed_by, deleted_at) values
-  (9001, '00000000-0000-0000-0000-00000000000a', 'available',         'available', null, null),
-  (9002, '00000000-0000-0000-0000-00000000000a', 'reserved for ana',  'reserved', '00000000-0000-0000-0000-00000000000b', null),
-  (9003, '00000000-0000-0000-0000-00000000000a', 'claimed by ana',    'claimed',  '00000000-0000-0000-0000-00000000000b', null),
-  (9004, '00000000-0000-0000-0000-00000000000a', 'deleted',           'available', null, now()),
-  (9005, '00000000-0000-0000-0000-00000000000a', 'two pending',       'available', null, null),
-  (9006, '00000000-0000-0000-0000-00000000000a', 'reserved to cancel','reserved', '00000000-0000-0000-0000-00000000000b', null),
-  (9007, '00000000-0000-0000-0000-00000000000a', 'reserved to delete','reserved', '00000000-0000-0000-0000-00000000000b', null),
-  (9008, '00000000-0000-0000-0000-00000000000a', 'pending to delete', 'available', null, null),
-  (9009, '00000000-0000-0000-0000-00000000000a', 'claimed to delete', 'claimed',  '00000000-0000-0000-0000-00000000000b', null);
+insert into public.items (id, user_id, title, status, deleted_at) values
+  (9001, '00000000-0000-0000-0000-00000000000a', 'available',         'available', null),
+  (9002, '00000000-0000-0000-0000-00000000000a', 'reserved for ana',  'reserved', null),
+  (9003, '00000000-0000-0000-0000-00000000000a', 'claimed by ana',    'claimed', null),
+  (9004, '00000000-0000-0000-0000-00000000000a', 'deleted',           'available', now()),
+  (9005, '00000000-0000-0000-0000-00000000000a', 'two pending',       'available', null),
+  (9006, '00000000-0000-0000-0000-00000000000a', 'reserved to cancel','reserved', null),
+  (9007, '00000000-0000-0000-0000-00000000000a', 'reserved to delete','reserved', null),
+  (9008, '00000000-0000-0000-0000-00000000000a', 'pending to delete', 'available', null),
+  (9009, '00000000-0000-0000-0000-00000000000a', 'claimed to delete', 'claimed', null);
 
 insert into public.claims (id, item_id, user_id, status) overriding system value values
   (9102, 9002, '00000000-0000-0000-0000-00000000000b', 'approved'),
@@ -169,9 +172,9 @@ select throws_ok('select public.delete_item(9007)', 'HG404', null, 'an Item cann
 -- ------------------------------------------------------------
 
 reset role;
-insert into public.items (id, user_id, title, status, claimed_by) values
-  (9010, '00000000-0000-0000-0000-00000000000a', 'pending to withdraw',  'available', null),
-  (9011, '00000000-0000-0000-0000-00000000000a', 'reserved to withdraw', 'reserved', '00000000-0000-0000-0000-00000000000b');
+insert into public.items (id, user_id, title, status) values
+  (9010, '00000000-0000-0000-0000-00000000000a', 'pending to withdraw',  'available'),
+  (9011, '00000000-0000-0000-0000-00000000000a', 'reserved to withdraw', 'reserved');
 insert into public.claims (id, item_id, user_id, status) overriding system value values
   (9201, 9010, '00000000-0000-0000-0000-00000000000b', 'pending'),
   (9202, 9010, '00000000-0000-0000-0000-00000000000c', 'pending'),

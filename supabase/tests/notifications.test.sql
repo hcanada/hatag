@@ -28,16 +28,16 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000d', 'cai@test.local', '{"firstname":"cai","lastname":"test"}');
 
 alter table public.items alter column images set default '{x.jpg}';
-insert into public.items (id, user_id, title, city, barangay, status, claimed_by) values
-  (9001, '00000000-0000-0000-0000-00000000000a', 'new claim',   'Cebu', 'Lahug', 'available', null),
-  (9002, '00000000-0000-0000-0000-00000000000a', 'two pending', 'Cebu', 'Lahug', 'available', null),
-  (9003, '00000000-0000-0000-0000-00000000000a', 'to reject',   'Cebu', 'Lahug', 'available', null),
-  (9004, '00000000-0000-0000-0000-00000000000a', 'to cancel',   'Cebu', 'Lahug', 'reserved', '00000000-0000-0000-0000-00000000000b'),
-  (9005, '00000000-0000-0000-0000-00000000000a', 'to hand over','Cebu', 'Lahug', 'reserved', '00000000-0000-0000-0000-00000000000b'),
-  (9006, '00000000-0000-0000-0000-00000000000a', 'to delete',   'Cebu', 'Lahug', 'available', null),
-  (9007, '00000000-0000-0000-0000-00000000000a', 'reserved to delete', 'Cebu', 'Lahug', 'reserved', '00000000-0000-0000-0000-00000000000b'),
-  (9008, '00000000-0000-0000-0000-00000000000a', 'pending to withdraw', 'Cebu', 'Lahug', 'available', null),
-  (9009, '00000000-0000-0000-0000-00000000000a', 'reserved to withdraw', 'Cebu', 'Lahug', 'reserved', '00000000-0000-0000-0000-00000000000b');
+insert into public.items (id, user_id, title, city, barangay, status) values
+  (9001, '00000000-0000-0000-0000-00000000000a', 'new claim',   'Cebu', 'Lahug', 'available'),
+  (9002, '00000000-0000-0000-0000-00000000000a', 'two pending', 'Cebu', 'Lahug', 'available'),
+  (9003, '00000000-0000-0000-0000-00000000000a', 'to reject',   'Cebu', 'Lahug', 'available'),
+  (9004, '00000000-0000-0000-0000-00000000000a', 'to cancel',   'Cebu', 'Lahug', 'reserved'),
+  (9005, '00000000-0000-0000-0000-00000000000a', 'to hand over','Cebu', 'Lahug', 'reserved'),
+  (9006, '00000000-0000-0000-0000-00000000000a', 'to delete',   'Cebu', 'Lahug', 'available'),
+  (9007, '00000000-0000-0000-0000-00000000000a', 'reserved to delete', 'Cebu', 'Lahug', 'reserved'),
+  (9008, '00000000-0000-0000-0000-00000000000a', 'pending to withdraw', 'Cebu', 'Lahug', 'available'),
+  (9009, '00000000-0000-0000-0000-00000000000a', 'reserved to withdraw', 'Cebu', 'Lahug', 'reserved');
 
 -- On 9004 and 9009, ben lost to ana's Claim. The Owner had turned cai down before that.
 -- now() never moves inside a test, so the times are written out.
