@@ -28,13 +28,13 @@ select throws_ok($$update public.claims set status = 'approved' where id = 9101$
 select throws_ok($$delete from public.claims where id = 9101$$, '42501', null, 'cannot delete a Claim');
 
 select lives_ok(
-  $$insert into public.items (user_id, title, description, category, images, city, barangay)
-    values ('00000000-0000-0000-0000-00000000000a', 'lamp', 'd', 'c', '{x.jpg}', 'c', 'b')$$,
+  $$insert into public.items (user_id, title, description, category, images, city, barangay, province, province_code, city_code, barangay_code)
+    values ('00000000-0000-0000-0000-00000000000a', 'lamp', 'd', 'c', '{x.jpg}', 'c', 'b', 'p', '1', '2', '3')$$,
   'can post an Item');
 select is((select status from public.items where title = 'lamp'), 'available', 'a new Item is Available');
 select lives_ok(
   $$update public.items set title = 'big chair', description = 'd', category = 'c', images = '{x.jpg}',
-    city = 'c', barangay = 'b', updated_at = now() where id = 9001$$,
+    city = 'c', barangay = 'b', province = 'p', province_code = '1', city_code = '2', barangay_code = '3', updated_at = now() where id = 9001$$,
   'can edit the descriptive fields');
 select is((select title from public.items where id = 9001), 'big chair', 'the edit is saved');
 

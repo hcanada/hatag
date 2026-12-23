@@ -1,6 +1,7 @@
 "use client";
+import { FormField } from "@/components/items/form-field";
+import LocationPicker from "@/components/places/location-picker";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -11,29 +12,31 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   CATEGORIES,
-  type ItemFieldErrors,
-  type ItemFields as Fields,
+  type ItemInput,
+  type ItemInputErrors,
 } from "@/lib/items/item-fields";
-import type { ReactNode } from "react";
 
 type ItemFieldsProps = {
-  values: Fields;
-  errors: ItemFieldErrors;
-  onChange: (name: keyof Fields, value: string) => void;
+  values: ItemInput;
+  errors: ItemInputErrors;
+  onChange: (name: keyof ItemInput, value: string) => void;
+  /** The place of an Item saved before places had codes. */
+  oldLocation?: string;
 };
 
-/** The text fields of the upload and edit forms. */
+/** The fields of the upload and edit forms, except the photos. */
 export default function ItemFields({
   values,
   errors,
   onChange,
+  oldLocation,
 }: ItemFieldsProps) {
-  const control = (name: keyof Fields) => ({
+  const control = (name: keyof ItemInput) => ({
     id: name,
     "aria-invalid": !!errors[name],
     "aria-describedby": errors[name] ? `${name}-error` : undefined,
   });
-  const text = (name: keyof Fields) => ({
+  const text = (name: keyof ItemInput) => ({
     ...control(name),
     value: values[name],
     onChange: (e: { target: { value: string } }) =>
@@ -83,43 +86,19 @@ export default function ItemFields({
         </Select>
       </FormField>
 
-      <div className="grid md:grid-cols-2 gap-4">
-        <FormField name="city" label="City" error={errors.city}>
-          <Input {...text("city")} className="h-12 bg-card" />
-        </FormField>
-        <FormField name="barangay" label="Barangay" error={errors.barangay}>
-          <Input {...text("barangay")} className="h-12 bg-card" />
-        </FormField>
+      <div className="space-y-2">
+        <LocationPicker
+          cityCode={values.city_code}
+          barangayCode={values.barangay_code}
+          errors={errors}
+          onChange={onChange}
+        />
+        {oldLocation && !values.barangay_code && (
+          <p className="text-sm text-muted-foreground">
+            Your item says {oldLocation}. Please choose it from the lists.
+          </p>
+        )}
       </div>
     </>
-  );
-}
-
-function FormField({
-  name,
-  label,
-  error,
-  children,
-}: {
-  name: string;
-  label: string;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <Label
-        htmlFor={name}
-        className="text-xs uppercase tracking-wider text-muted-foreground font-medium"
-      >
-        {label}
-      </Label>
-      {children}
-      {error && (
-        <p id={`${name}-error`} className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }

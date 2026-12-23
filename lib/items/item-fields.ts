@@ -1,4 +1,6 @@
-// The rules for an Item's text fields, for the forms and the route handlers.
+import { findLocation, type ItemLocation } from "@/lib/places/places";
+
+// The rules for an Item's fields, for the forms and the route handlers.
 
 /** Items store the code, so a label can change without a migration. */
 export const CATEGORIES = [
@@ -28,44 +30,64 @@ export function categoryLabel(code: string): string {
 const TEXT_RULES = {
   title: { label: "Title", min: 3, max: 100, multiline: false },
   description: { label: "Description", min: 10, max: 1000, multiline: true },
-  city: { label: "City", min: 2, max: 50, multiline: false },
-  barangay: { label: "Barangay", min: 2, max: 50, multiline: false },
 };
 
-export type ItemFields = Record<keyof typeof TEXT_RULES | "category", string>;
-export type ItemFieldErrors = Partial<ItemFields>;
+/** What the forms collect. */
+export type ItemInput = {
+  title: string;
+  description: string;
+  category: string;
+  city_code: string;
+  barangay_code: string;
+};
+export type ItemInputErrors = Partial<ItemInput>;
+
+/** What gets saved: the names of the place are looked up from its codes. */
+export type ItemFields = Pick<ItemInput, "title" | "description" | "category"> &
+  ItemLocation;
 
 type Validated =
   | { ok: true; fields: ItemFields }
-  | { ok: false; errors: ItemFieldErrors; error: string };
+  | { ok: false; errors: ItemInputErrors; error: string };
 
 /**
- * Tidies and checks an Item's text fields. When something is wrong, `errors`
- * has a message for each bad field and `error` is the first of them.
+ * Tidies and checks what an Owner filled in for an Item. When something is
+ * wrong, `errors` has a message for each bad field and `error` is the first.
  */
-export function validateItemFields(input: Record<string, unknown>): Validated {
-  const fields = {} as ItemFields;
-  const errors: ItemFieldErrors = {};
+export async function validateItemFields(
+  input: Record<string, unknown>,
+): Promise<Validated> {
+  const text = { title: "", description: "" };
+  const errors: ItemInputErrors = {};
 
-  for (const name of Object.keys(TEXT_RULES) as (keyof typeof TEXT_RULES)[]) {
+  for (const name of ["title", "description"] as const) {
     const { label, min, max, multiline } = TEXT_RULES[name];
     const raw = input[name];
-    const text = typeof raw === "string" ? raw.trim() : "";
-    fields[name] = multiline ? text : text.replace(/\s+/g, " ");
+    const trimmed = typeof raw === "string" ? raw.trim() : "";
+    text[name] = multiline ? trimmed : trimmed.replace(/\s+/g, " ");
 
-    if (!fields[name]) {
+    if (!text[name]) {
       errors[name] = `${label} is required`;
-    } else if (fields[name].length < min || fields[name].length > max) {
+    } else if (text[name].length < min || text[name].length > max) {
       errors[name] = `${label} must be ${min}-${max} characters`;
     }
   }
 
-  if (isCategory(input.category)) {
-    fields.category = input.category as string;
-  } else {
-    errors.category = "Choose a category";
-  }
+  if (!isCategory(input.category)) errors.category = "Choose a category";
+
+  const location = await findLocation(
+    String(input.city_code),
+    String(input.barangay_code),
+  );
+  if (!input.city_code) errors.city_code = "Choose a city";
+  else if (!location) errors.barangay_code = "Choose a barangay";
 
   const [error] = Object.values(errors);
-  return error ? { ok: false, errors, error } : { ok: true, fields };
+  if (error || !location) {
+    return { ok: false, errors, error: error ?? "Choose a barangay" };
+  }
+  return {
+    ok: true,
+    fields: { ...text, category: input.category as string, ...location },
+  };
 }

@@ -10,7 +10,7 @@ export const PATCH = userRoute<{ item_id: string }>(
     const { item } = loaded;
 
     const formData = await req.formData();
-    const checked = validateItemFields(Object.fromEntries(formData));
+    const checked = await validateItemFields(Object.fromEntries(formData));
     if (!checked.ok) return { ok: false, status: 400, error: checked.error };
     const files = formData.getAll("images").filter((f) => f instanceof File);
     const kept = formData

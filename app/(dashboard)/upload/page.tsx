@@ -14,8 +14,8 @@ import { findImageError, IMAGE_TYPES } from "@/lib/items/item-images";
 import { preparePhotos } from "@/lib/items/prepare-photos";
 import {
   validateItemFields,
-  type ItemFieldErrors,
-  type ItemFields as ItemFieldValues,
+  type ItemInput,
+  type ItemInputErrors,
 } from "@/lib/items/item-fields";
 import ItemFields from "@/components/items/item-fields";
 
@@ -23,13 +23,13 @@ export default function Upload() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [preparing, setPreparing] = useState(false);
-  const [errors, setErrors] = useState<ItemFieldErrors>({});
-  const [form, setForm] = useState({
+  const [errors, setErrors] = useState<ItemInputErrors>({});
+  const [form, setForm] = useState<ItemInput>({
     title: "",
     description: "",
     category: "",
-    city: "",
-    barangay: "",
+    city_code: "",
+    barangay_code: "",
   });
 
   const [files, setFiles] = useState<File[]>([]);
@@ -67,7 +67,7 @@ export default function Upload() {
     setPreviewUrls(updatedPreviewUrls);
   };
 
-  const handleFieldChange = (name: keyof ItemFieldValues, value: string) => {
+  const handleFieldChange = (name: keyof ItemInput, value: string) => {
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
@@ -79,7 +79,7 @@ export default function Upload() {
     if (loading) return;
     setLoading(true);
 
-    const checked = validateItemFields(form);
+    const checked = await validateItemFields(form);
     if (!checked.ok) {
       setErrors(checked.errors);
       toast.warning(checked.error);
@@ -95,7 +95,7 @@ export default function Upload() {
     }
 
     const formData = new FormData();
-    for (const [name, value] of Object.entries(checked.fields)) {
+    for (const [name, value] of Object.entries(form)) {
       formData.append(name, value);
     }
     files.forEach((file) => {
