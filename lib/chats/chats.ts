@@ -1,21 +1,13 @@
 import type { ChatPerson, ChatSummary, Message } from "@/components/types/chat";
 import { callFunction, type FailureMap } from "@/lib/api/call-function";
+import { isId, isUserId } from "@/lib/api/ids";
 import type { Failure } from "@/lib/api/user-route";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// Chats, Messages, Blocks and Reports. The permission checks and limits live in
+// Chats, Messages and Blocks. The permission checks and limits live in
 // the SQL functions (supabase/migrations/20261224200000_chat.sql).
 
 export const MAX_MESSAGE_LENGTH = 1000;
-export const MAX_REPORT_DETAILS_LENGTH = 500;
-
-export const REPORT_REASONS = [
-  { code: "scam", label: "Scam or asking for money" },
-  { code: "harassment", label: "Harassment or threats" },
-  { code: "spam", label: "Spam" },
-  { code: "other", label: "Something else" },
-];
-
 /** The page of the Chat with someone, optionally about an Item. */
 export function chatPath(username: string, itemId?: number) {
   const path = `/messages/${encodeURIComponent(username)}`;
@@ -41,12 +33,6 @@ const failures: FailureMap = {
     error: "You have started many new chats today. Try again tomorrow.",
   },
 };
-
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const isUserId = (value: unknown): value is string =>
-  typeof value === "string" && UUID.test(value);
-const isId = (value: unknown): value is number =>
-  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 
 const notFound: Failure = { ok: false, status: 404, error: "Person not found" };
 const invalid: Failure = { ok: false, status: 400, error: "Invalid request" };
@@ -227,37 +213,4 @@ export async function setBlocked(
 
   console.error("Changing a Block failed", error);
   return failed;
-}
-
-export async function reportUser(
-  supabase: Rpc,
-  {
-    userId,
-    reason,
-    details,
-  }: { userId: unknown; reason: unknown; details?: unknown },
-): Promise<{ ok: true } | Failure> {
-  if (!isUserId(userId)) return notFound;
-  const result = await callFunction(
-    supabase,
-    "report_user",
-    {
-      p_user_id: userId,
-      p_reason: typeof reason === "string" ? reason : null,
-      p_details: typeof details === "string" ? details : null,
-    },
-    {
-      ...failures,
-      HG400: {
-        status: 400,
-        error: `Choose a reason, and keep the details under ${MAX_REPORT_DETAILS_LENGTH} characters.`,
-      },
-      HG404: { status: 404, error: "There are no messages to report" },
-      HG429: {
-        status: 429,
-        error: "You have sent many reports today. Try again tomorrow.",
-      },
-    },
-  );
-  return result.ok ? { ok: true } : result;
 }

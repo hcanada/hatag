@@ -53,6 +53,7 @@ components/
   claimrequest/     # Claim action buttons
   notifications/    # The bell in the NavBar
   profile/          # The form for the name and bio
+  reports/          # The report form, and the button on the Item page
   settings/         # The form to change the password
   chats/            # The Chat itself, its menu, the Message button, the NavBar icon
   types/            # Shared TypeScript interfaces (Item, Profile, Claim, SearchParams)
@@ -62,13 +63,16 @@ lib/
     client.ts       # createClient() for Client Components
   api/
     user-route.ts   # userRoute(): wrapper for every route handler; parseId()
+    ids.ts          # isUserId(), isId() for IDs in a request body
     call-function.ts # callFunction(): calls a SQL function and maps its HG4xx codes
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
     password.ts          # changePassword(), and the rules for a new one
     safe-redirect.ts     # safeRedirect(): keeps ?redirect= after login on this site; authPath()
   chats/
-    chats.ts        # Chats, Messages, Blocks and Reports
+    chats.ts        # Chats, Messages and Blocks
+  reports/
+    reports.ts      # Reports about people and Items, and their reasons
   claims/
     claims.ts       # Every Item and Claim status change; calls the SQL functions
   items/
@@ -180,8 +184,14 @@ Chat:
 - Messages are written only by the SQL function `send_message`, which checks Blocks and the limits: 20 Messages a minute and 10 new Chats a day. `send_claim` allows 3 Claims a day on the same Item, and none on the Items of someone who blocked you.
 - Nobody is told that they were blocked, and nobody can see whether their Message was read. Do not add anything a client can read that shows either one; the read positions in `chats` are not granted.
 - Show Messages as plain text. Links must not be clickable.
-- Reports are read only in the Supabase dashboard, in the table `reports`. Each has a copy of the last 20 Messages.
 - Only an open Chat has a live connection: Supabase's free plan allows 200 at once. The icon in the NavBar counts on each page change and when the tab is shown again.
+
+Reports:
+
+- They are about a person (from a Chat, with a copy of the last 20 Messages) or an Item (with a copy of it). A user can send 5 a day, and one per Item. Nobody is told who reported them.
+- A reported Item stays visible until someone reviews it.
+- They are read only in the Supabase dashboard, in the table `reports`. To take an Item down, run `select take_down_item(<item id>);` in the SQL editor there. It ends the open Claims and tells the Claimants and the Owner. No user of the app can call it. The photos stay in Storage, as evidence, until someone deletes them there.
+- A "Reports" page for this is planned before Hatag goes public. It should call the same function.
 
 Accepted limit:
 

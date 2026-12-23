@@ -1,12 +1,8 @@
 import { userRoute } from "@/lib/api/user-route";
-import { reportUser } from "@/lib/chats/chats";
+import { sendReport } from "@/lib/reports/reports";
 
+/** Reports a person with `user_id`, or an Item with `item_id`. */
 export const POST = userRoute(async ({ req, supabase }) => {
-  const { user_id, reason, details } = await req.json();
-  const result = await reportUser(supabase, {
-    userId: user_id,
-    reason,
-    details,
-  });
+  const result = await sendReport(supabase, await req.json());
   return result.ok ? { ok: true, body: { message: "success" } } : result;
 });

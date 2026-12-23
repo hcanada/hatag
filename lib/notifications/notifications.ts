@@ -87,12 +87,22 @@ export type NotificationText = {
 };
 
 /** What a notification says, and the page it opens. */
-export function describeNotification({
-  type,
-  item_title,
-  claims: claim,
-}: Notification): NotificationText {
-  const title = { text: item_title, strong: true };
+export function describeNotification(
+  notification: Notification,
+): NotificationText {
+  const title = { text: notification.item_title, strong: true };
+  if (notification.type === "own_item_taken_down") {
+    return {
+      parts: [
+        { text: "Your item " },
+        title,
+        { text: " was taken down by Hatag after a review" },
+      ],
+      href: "/profile",
+    };
+  }
+
+  const { type, claims: claim } = notification;
   // A Deleted Item has no page.
   const itemPage = claim.items ? `/items/${claim.items.id}` : "/my-claims";
 
@@ -149,6 +159,11 @@ export function describeNotification({
     case "item_deleted":
       return {
         parts: [title, { text: " was removed by its owner" }],
+        href: "/my-claims",
+      };
+    case "item_taken_down":
+      return {
+        parts: [title, { text: " was taken down by Hatag" }],
         href: "/my-claims",
       };
     case "item_available_again":

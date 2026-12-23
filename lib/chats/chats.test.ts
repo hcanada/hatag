@@ -5,7 +5,6 @@ import {
   chatPath,
   markChatRead,
   mergeMessages,
-  reportUser,
   sendMessage,
   setBlocked,
 } from "./chats";
@@ -92,7 +91,6 @@ describe("the other calls", () => {
     const db = { from } as unknown as Pick<SupabaseClient, "from">;
     expect(await markChatRead(client, BEN, "1")).toMatchObject({ status: 400 });
     expect(await markChatRead(client, "ben", 1)).toMatchObject({ status: 400 });
-    expect(await reportUser(client, { userId: 5, reason: "spam" })).toMatchObject({ status: 404 });
     expect(await setBlocked(db, ANA, ANA, true)).toMatchObject({ status: 400 });
     expect(await setBlocked(db, ANA, BEN, "yes")).toMatchObject({ status: 400 });
     expect(rpc).not.toHaveBeenCalled();

@@ -1,4 +1,5 @@
 "use client";
+import ReportDialog from "@/components/reports/report-dialog";
 import type { ChatPerson } from "@/components/types/chat";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,28 +17,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { MAX_REPORT_DETAILS_LENGTH, REPORT_REASONS } from "@/lib/chats/chats";
 import { readError } from "@/lib/read-error";
+import { PERSON_REASONS } from "@/lib/reports/reports";
 import { Ban, EllipsisVertical, Flag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-
-const post = (url: string, body: object) =>
-  fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
 
 type ChatMenuProps = {
   other: ChatPerson;
@@ -60,7 +45,11 @@ export default function ChatMenu({
 
   const setBlocked = async (blocked: boolean) => {
     setDialog(null);
-    const res = await post("/api/blocks", { user_id: other.id, blocked });
+    const res = await fetch("/api/blocks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: other.id, blocked }),
+    });
     if (res.ok) {
       toast.success(
         blocked
@@ -121,92 +110,19 @@ export default function ChatMenu({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={dialog === "report"} onOpenChange={close}>
-        <DialogContent className="sm:max-w-md">
-          <ReportForm other={other} onDone={() => setDialog(null)} />
-        </DialogContent>
-      </Dialog>
+      <ReportDialog
+        open={dialog === "report"}
+        onClose={() => setDialog(null)}
+        subject={{ user_id: other.id }}
+        title={
+          <>
+            Report <span className="capitalize">{other.first_name}</span>
+          </>
+        }
+        description="This sends a copy of the last 20 messages in this chat to the people who run Hatag, so they can review them."
+        reasons={PERSON_REASONS}
+        thanks="You can also block this person from the same menu."
+      />
     </>
-  );
-}
-
-function ReportForm({
-  other,
-  onDone,
-}: {
-  other: ChatPerson;
-  onDone: () => void;
-}) {
-  const [reason, setReason] = useState("");
-  const [details, setDetails] = useState("");
-  const [sending, setSending] = useState(false);
-
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setSending(true);
-    const res = await post("/api/reports", {
-      user_id: other.id,
-      reason,
-      details,
-    });
-    setSending(false);
-    if (!res.ok) {
-      toast.error(await readError(res), { duration: 5000 });
-      return;
-    }
-    toast.success("Report sent", {
-      description: "You can also block this person from the same menu.",
-      duration: 5000,
-    });
-    onDone();
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <DialogHeader>
-        <DialogTitle className="font-serif text-2xl">
-          Report <span className="capitalize">{other.first_name}</span>
-        </DialogTitle>
-        <DialogDescription>
-          This sends a copy of the last 20 messages in this chat to the people
-          who run Hatag, so they can review them.
-        </DialogDescription>
-      </DialogHeader>
-      <div className="space-y-2">
-        <Label htmlFor="report-reason">Reason</Label>
-        <Select value={reason} onValueChange={setReason}>
-          <SelectTrigger id="report-reason" className="w-full">
-            <SelectValue placeholder="Choose a reason" />
-          </SelectTrigger>
-          <SelectContent>
-            {REPORT_REASONS.map(({ code, label }) => (
-              <SelectItem key={code} value={code}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="report-details">Details (optional)</Label>
-        <Textarea
-          id="report-details"
-          value={details}
-          onChange={(event) => setDetails(event.target.value)}
-          maxLength={MAX_REPORT_DETAILS_LENGTH}
-          className="min-h-20 max-h-40"
-        />
-      </div>
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            Cancel
-          </Button>
-        </DialogClose>
-        <Button type="submit" disabled={!reason || sending}>
-          {sending ? "Sending..." : "Send report"}
-        </Button>
-      </DialogFooter>
-    </form>
   );
 }
