@@ -5,6 +5,7 @@ import SafetyReminder from "@/components/ui/safety-reminder";
 import StatusBadge from "@/components/ui/status-badge";
 import { getCurrentUser } from "@/lib/auth/get-user-server";
 import { formatMonthYear, getDateFromNow } from "@/lib/date";
+import { categoryLabel } from "@/lib/items/item-fields";
 import { createClient } from "@/lib/supabase/server";
 import { MapPin, Calendar } from "lucide-react";
 import Link from "next/link";
@@ -60,7 +61,7 @@ export default async function Item({ params }: { params: Promise<Item_id> }) {
           <div className="lg:col-span-5 flex flex-col">
             <div className="flex items-center gap-3 mb-4">
               <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground font-medium capitalize">
-                {data.category}
+                {categoryLabel(data.category)}
               </span>
               <span className="h-px flex-1 bg-border" />
               <StatusBadge status={data.status} />

@@ -55,6 +55,7 @@ lib/
   claims/
     claims.ts       # Every Item and Claim status change; calls the SQL functions
   items/
+    item-fields.ts  # Rules for the text fields, and the category list
     load-editable-item.ts # Loads an Item for editing, or says why not
     item-images.ts  # Image rules, and every read and write of the Storage bucket
     prepare-photos.ts # Browser only: shrinks photos before upload and drops their GPS data
@@ -80,8 +81,8 @@ middleware.ts       # Auth guards + /@username rewrite
 - **UI components:** shadcn/ui lives in `components/ui/`. Add new ones via CLI, don't write from scratch.
 - **Error responses:** Use `{ error: "message" }` format with appropriate HTTP status codes.
 - **File uploads:** Go through `lib/items/item-images.ts` only. Storage bucket `items`, path `<user id>/<uuid>.<ext>`, with the extension taken from the MIME type. Types jpeg/png/webp, 10MB max per file. An Item has 1–5 images, counting kept and new ones. On edit the client sends only the images it keeps; the server checks they belong to the Item and removes the rest. The `images` column stores public URLs, and only that module converts between URLs and paths. Removing an Item's images after it is deleted is best effort. Vercel refuses request bodies over about 4.5MB (local dev does not), so the forms must run every photo through `preparePhotos` first; that also removes the GPS location.
-- **Item form rules:** One shared module validates Item text fields. The upload form, the edit form and both route handlers use it; the server never trusts the form's own check.
-- **Categories:** A fixed list, shared by the Item form and the browse filter, stored as short codes so labels can change: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
+- **Item form rules:** `validateItemFields` in `lib/items/item-fields.ts` checks the text fields. The upload form, the edit form and both route handlers use it; the server never trusts the form's own check.
+- **Categories:** The fixed list `CATEGORIES` in the same file, stored as short codes so labels can change. Show them with `categoryLabel`: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
 - **Item location:** Province → city → barangay, picked from official place data (PSGC) kept in this repo, never from a live API. Store the place codes as well as the names, because 114 city and town names are not unique. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
 - **Date formatting:** Use `lib/date.ts` helpers (`getDateFromNow`, `formatMonthYear`), not raw Date methods.
 - **Toasts:** Use sonner (`toast.success()`, `toast.error()`).
@@ -134,8 +135,7 @@ Rules (intended behaviour):
 
 Where the code does not follow these rules yet (deferred; do not change the rules to match the code):
 
-- The upload and edit forms each hold their own copy of the field rules, and the route handlers do not validate text fields at all.
-- Category, city and barangay are free text in the Item form, and no place codes are stored. The browse filter uses placeholder lists (US cities), so most Items cannot be found through it.
+- City and barangay are free text in the Item form, no place codes are stored, and Browse has no city filter.
 - The Item page shows a "removed" message for a Deleted Item instead of a 404. It loads `claims(*)` and relies on RLS to limit the rows to the viewer.
 - The database has no length or category checks on Item fields, so a direct Supabase write can skip the shared form rules. This is accepted: it only affects the Owner's own Item.
 

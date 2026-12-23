@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import ApproveRejectButton from "@/components/claimrequest/approval-button";
 import { getDateFromNow } from "@/lib/date";
+import { categoryLabel } from "@/lib/items/item-fields";
 import BackButton from "@/components/ui/back-button";
 import MarkClaimButton from "@/components/claimrequest/markclaim-button";
 import type { ClaimStatus } from "@/components/types/item";
@@ -170,7 +171,7 @@ export default async function Request({
                         className="absolute top-3 left-3"
                       />
                       <span className="absolute top-3 right-3 flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-medium backdrop-blur-md bg-background/80 text-foreground border border-border/40 capitalize">
-                        {claim.items.category}
+                        {categoryLabel(claim.items.category)}
                       </span>
                     </div>
                     <div className="p-5 flex flex-col gap-2">

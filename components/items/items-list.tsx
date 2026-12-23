@@ -4,6 +4,7 @@ import { MapPin, Package } from "lucide-react";
 import Link from "next/link";
 import { Item } from "../types/item";
 import { getDateFromNow } from "@/lib/date";
+import { categoryLabel } from "@/lib/items/item-fields";
 
 export default function ItemsList({ data }: { data: Item[] }) {
   return (
@@ -28,7 +29,7 @@ export default function ItemsList({ data }: { data: Item[] }) {
                 className="absolute top-3 left-3"
               />
               <span className="absolute top-3 right-3 flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-medium backdrop-blur-md bg-background/80 text-foreground border border-border/40 capitalize">
-                {item.category}
+                {categoryLabel(item.category)}
               </span>
             </div>
             <div className="p-5 flex flex-col gap-2 flex-1">

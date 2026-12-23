@@ -10,7 +10,7 @@ export default async function Items({
 }: {
   searchParams: SearchParams;
 }) {
-  const { q, city, category } = await searchParams;
+  const { q, category } = await searchParams;
   const supabase = await createClient();
 
   let query = supabase
@@ -22,11 +22,8 @@ export default async function Items({
   if (q) {
     query = query.ilike("title", `%${q}%`);
   }
-  if (city) {
-    query = query.ilike("city", city);
-  }
   if (category) {
-    query = query.ilike("category", category);
+    query = query.eq("category", category);
   }
 
   const { data: item } = await query;
