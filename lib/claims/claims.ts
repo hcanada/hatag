@@ -67,5 +67,8 @@ export const markItemClaimed = (supabase: Rpc, claimId: unknown) =>
 export const cancelReservation = (supabase: Rpc, claimId: unknown) =>
   call(supabase, "cancel_reservation", "p_claim_id", claimId);
 
+export const withdrawClaim = (supabase: Rpc, claimId: unknown) =>
+  call(supabase, "withdraw_claim", "p_claim_id", claimId);
+
 export const deleteItem = (supabase: Rpc, itemId: unknown) =>
   call(supabase, "delete_item", "p_item_id", itemId);

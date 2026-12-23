@@ -5,6 +5,7 @@ export type NotificationType =
   | "claim_approved"
   | "claim_rejected"
   | "reservation_cancelled"
+  | "reservation_withdrawn"
   | "item_deleted"
   | "item_available_again";
 

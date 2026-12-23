@@ -33,7 +33,7 @@ An Item its Owner has removed. It is hidden and accepts no Claims. An Owner can 
 _Avoid_: removed, archived
 
 **Reservation**:
-The period after an Owner approves one Claim, while the Owner and that Claimant arrange the pickup or meetup outside the platform. It ends when the Item is Claimed or the Reservation is cancelled.
+The period after an Owner approves one Claim, while the Owner and that Claimant arrange the pickup or meetup outside the platform. It ends when the Item is Claimed, the Owner cancels the Reservation or the Claimant withdraws the Claim.
 _Avoid_: booking, hold
 
 ## Claims
@@ -59,6 +59,10 @@ _Avoid_: using it for a Claim whose Reservation was cancelled
 **Cancelled**:
 An Approved Claim whose Reservation ended without the Item being handed over, either because the Owner cancelled it (for example, the Claimant did not show up) or because the Owner deleted the Item.
 _Avoid_: rejected
+
+**Withdrawn**:
+A Pending or Approved Claim that its Claimant took back. Withdrawing an Approved Claim ends the Reservation and makes the Item Available again.
+_Avoid_: cancelled, retracted
 
 ## Notifications
 

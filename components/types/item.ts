@@ -5,7 +5,8 @@ export type ClaimStatus =
   | "approved"
   | "completed"
   | "rejected"
-  | "cancelled";
+  | "cancelled"
+  | "withdrawn";
 
 export interface Profile {
   id: string;

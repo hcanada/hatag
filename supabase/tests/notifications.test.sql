@@ -2,7 +2,7 @@
 -- what my_claims() shows.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(26);
 
 create schema test;
 grant usage on schema test to public;
@@ -35,9 +35,11 @@ insert into public.items (id, user_id, title, city, barangay, status, claimed_by
   (9004, '00000000-0000-0000-0000-00000000000a', 'to cancel',   'Cebu', 'Lahug', 'reserved', '00000000-0000-0000-0000-00000000000b'),
   (9005, '00000000-0000-0000-0000-00000000000a', 'to hand over','Cebu', 'Lahug', 'reserved', '00000000-0000-0000-0000-00000000000b'),
   (9006, '00000000-0000-0000-0000-00000000000a', 'to delete',   'Cebu', 'Lahug', 'available', null),
-  (9007, '00000000-0000-0000-0000-00000000000a', 'reserved to delete', 'Cebu', 'Lahug', 'reserved', '00000000-0000-0000-0000-00000000000b');
+  (9007, '00000000-0000-0000-0000-00000000000a', 'reserved to delete', 'Cebu', 'Lahug', 'reserved', '00000000-0000-0000-0000-00000000000b'),
+  (9008, '00000000-0000-0000-0000-00000000000a', 'pending to withdraw', 'Cebu', 'Lahug', 'available', null),
+  (9009, '00000000-0000-0000-0000-00000000000a', 'reserved to withdraw', 'Cebu', 'Lahug', 'reserved', '00000000-0000-0000-0000-00000000000b');
 
--- On 9004, ben lost to ana's Claim. The Owner had turned cai down before that.
+-- On 9004 and 9009, ben lost to ana's Claim. The Owner had turned cai down before that.
 -- now() never moves inside a test, so the times are written out.
 insert into public.claims (id, item_id, user_id, status, updated_at) overriding system value values
   (9121, 9002, '00000000-0000-0000-0000-00000000000b', 'pending',  null),
@@ -50,7 +52,11 @@ insert into public.claims (id, item_id, user_id, status, updated_at) overriding 
   (9151, 9005, '00000000-0000-0000-0000-00000000000b', 'approved', '2026-01-02 10:00+08'),
   (9161, 9006, '00000000-0000-0000-0000-00000000000b', 'pending',  null),
   (9162, 9006, '00000000-0000-0000-0000-00000000000c', 'rejected', '2026-01-01 10:00+08'),
-  (9171, 9007, '00000000-0000-0000-0000-00000000000b', 'approved', '2026-01-02 10:00+08');
+  (9171, 9007, '00000000-0000-0000-0000-00000000000b', 'approved', '2026-01-02 10:00+08'),
+  (9181, 9008, '00000000-0000-0000-0000-00000000000b', 'pending',  null),
+  (9191, 9009, '00000000-0000-0000-0000-00000000000b', 'approved', '2026-01-02 10:00+08'),
+  (9192, 9009, '00000000-0000-0000-0000-00000000000c', 'rejected', '2026-01-02 10:00+08'),
+  (9193, 9009, '00000000-0000-0000-0000-00000000000d', 'rejected', '2026-01-01 10:00+08');
 
 -- ------------------------------------------------------------
 -- What each status change sends
@@ -78,7 +84,15 @@ select is(test.sent(9006), 'ana: item_deleted', 'deleting tells only Claimants w
 select public.delete_item(9007);
 select is(test.sent(9007), 'ana: item_deleted', 'deleting a Reserved Item tells its Claimant');
 
+select test.login('00000000-0000-0000-0000-00000000000b');
+select public.withdraw_claim(9181);
+select is(test.sent(9008), 'none', 'withdrawing a Pending Claim tells nobody');
+select public.withdraw_claim(9191);
+select is(test.sent(9009), 'ben: item_available_again, owner: reservation_withdrawn',
+  'withdrawing an Approved Claim tells the Owner and whoever lost to it');
+
 -- The whole path, without written-out times.
+select test.login('00000000-0000-0000-0000-00000000000a');
 select public.cancel_reservation(9121);
 select is(test.sent(9002),
   'ana: claim_approved, ana: reservation_cancelled, ben: claim_rejected, ben: item_available_again',
@@ -89,10 +103,9 @@ select is(test.sent(9002),
 -- ------------------------------------------------------------
 
 select is(
-  (select count(*) from public.notifications), 1::bigint,
-  'a user sees only their own notifications');
-select is(
-  (select item_title from public.notifications), 'new claim', 'with the title of the Item');
+  (select string_agg(type || ' on ' || item_title, ', ' order by type) from public.notifications),
+  'claim_received on new claim, reservation_withdrawn on reserved to withdraw',
+  'a user sees only their own notifications, with the title of the Item');
 
 select test.login('00000000-0000-0000-0000-00000000000c');
 update public.notifications set read_at = now();
@@ -122,7 +135,7 @@ reset role;
 select test.login('00000000-0000-0000-0000-00000000000c');
 select is(
   (select string_agg(id::text, ', ' order by id) from public.my_claims()),
-  '9122, 9142, 9162', 'my_claims lists the Claims the user sent, and no others');
+  '9122, 9142, 9162, 9192', 'my_claims lists the Claims the user sent, and no others');
 select is(
   (select item_title || ', ' || item_image || ', ' || item_barangay || ', ' || item_city from public.my_claims() where id = 9142),
   'to cancel, x.jpg, Lahug, Cebu', 'with the details of the Item');

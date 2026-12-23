@@ -21,6 +21,8 @@ const statusStyles: Record<Status, string> = {
     "border-sky-600/30 bg-sky-600/10 text-sky-700 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-400",
   cancelled:
     "border-stone-500/30 bg-stone-500/10 text-stone-600 dark:border-stone-400/30 dark:bg-stone-400/10 dark:text-stone-400",
+  withdrawn:
+    "border-stone-500/30 bg-stone-500/10 text-stone-600 dark:border-stone-400/30 dark:bg-stone-400/10 dark:text-stone-400",
 };
 
 export default function StatusBadge({ status, className }: StatusType) {
