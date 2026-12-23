@@ -28,6 +28,20 @@ export interface Claim {
   items: Item;
 }
 
+/** A Claim the user sent, from the SQL function my_claims(). */
+export interface MyClaim {
+  id: number;
+  status: ClaimStatus;
+  created_at: string;
+  item_id: number;
+  item_title: string;
+  item_deleted: boolean;
+  /** Null, like the city and barangay, when the Item is Deleted. */
+  item_image: string | null;
+  item_city: string | null;
+  item_barangay: string | null;
+}
+
 export interface Item {
   id: number;
   user_id: string;

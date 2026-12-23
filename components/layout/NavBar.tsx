@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "../ui/button";
+import NotificationBell from "../notifications/notification-bell";
 import NavBarMenu from "./NavBarMenu";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,7 +49,10 @@ export default async function NavBar() {
         </div>
 
         {user && data ? (
-          <NavBarMenu data={data} />
+          <div className="flex items-center gap-3">
+            <NotificationBell />
+            <NavBarMenu data={data} />
+          </div>
         ) : (
           <div className="flex items-center gap-2">
             <Link href="/login">
