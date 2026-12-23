@@ -5,8 +5,8 @@ import { formatMonthYear } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 import ItemsList from "@/components/items/items-list";
 import Link from "next/link";
-import { ItemsFilter } from "@/components/items/item-filter";
-import { ArrowUpRight, Package } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ArrowUpRight, Package, Pencil } from "lucide-react";
 
 export default async function Profile() {
   const supabase = await createClient();
@@ -22,7 +22,8 @@ export default async function Profile() {
       .from("items")
       .select("*,profiles(*)")
       .eq("user_id", user.id)
-      .is("deleted_at", null),
+      .is("deleted_at", null)
+      .order("id", { ascending: false }),
     supabase
       .from("claims")
       .select("items!inner(user_id)")
@@ -57,6 +58,17 @@ export default async function Profile() {
             <p className="text-sm text-muted-foreground">
               Member since {formatMonthYear(profileData.created_at)}
             </p>
+            {profileData.bio && (
+              <p className="max-w-prose whitespace-pre-line break-words text-foreground/80">
+                {profileData.bio}
+              </p>
+            )}
+            <Button variant="outline" asChild>
+              <Link href="/profile/edit">
+                <Pencil className="h-4 w-4" />
+                Edit profile
+              </Link>
+            </Button>
           </div>
         </section>
 
@@ -95,7 +107,6 @@ export default async function Profile() {
                 Items shared
               </h2>
             </div>
-            <ItemsFilter />
           </div>
           {itemsData && itemsData.length > 0 ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 pb-10">

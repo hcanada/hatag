@@ -1,12 +1,12 @@
 import MessageButton from "@/components/chats/message-button";
-import { ItemsFilter } from "@/components/items/item-filter";
+import { Button } from "@/components/ui/button";
 import ItemsList from "@/components/items/items-list";
 import Wrapper from "@/components/layout/Wrapper";
 import { getCurrentUser } from "@/lib/auth/get-user-server";
 import { formatMonthYear } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { ArrowUpRight, Package } from "lucide-react";
+import { ArrowUpRight, Package, Pencil } from "lucide-react";
 
 export default async function PublicProfile({
   params,
@@ -50,7 +50,8 @@ export default async function PublicProfile({
       .from("items")
       .select("*,profiles(*)")
       .eq("user_id", profileData.id)
-      .is("deleted_at", null),
+      .is("deleted_at", null)
+      .order("id", { ascending: false }),
     isOwner
       ? supabase
           .from("claims")
@@ -90,7 +91,21 @@ export default async function PublicProfile({
             <p className="text-sm text-muted-foreground">
               Member since {formatMonthYear(profileData.created_at)}
             </p>
-            {!isOwner && <MessageButton username={profileData.username} />}
+            {profileData.bio && (
+              <p className="max-w-prose whitespace-pre-line break-words text-foreground/80">
+                {profileData.bio}
+              </p>
+            )}
+            {isOwner ? (
+              <Button variant="outline" asChild>
+                <Link href="/profile/edit">
+                  <Pencil className="h-4 w-4" />
+                  Edit profile
+                </Link>
+              </Button>
+            ) : (
+              <MessageButton username={profileData.username} />
+            )}
           </div>
         </section>
 
@@ -131,7 +146,6 @@ export default async function PublicProfile({
                 Items shared
               </h2>
             </div>
-            <ItemsFilter />
           </div>
           {itemsData && itemsData.length > 0 ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 pb-10">
