@@ -83,9 +83,6 @@ export function LoginForm({
               </Field>
               <Field>
                 <Button type="submit">Sign in</Button>
-                <Button variant="outline" type="button">
-                  Forgot password
-                </Button>
                 <FieldDescription className="text-center">
                   New to Hatag?{" "}
                   <Link
