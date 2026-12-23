@@ -1,3 +1,4 @@
+import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth/get-user-server";
@@ -92,12 +93,13 @@ export default async function Request({
     TABS.find((tab) => tab.status === params.status) ?? TABS[0];
   const EmptyIcon = empty.icon;
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("claims")
     .select("*,items!inner (*),profiles!inner(*)")
     .eq("items.user_id", user.id)
     .eq("status", status)
     .order("created_at", { ascending: false });
+  if (error) console.error("Loading the Claims failed", error);
 
   return (
     <main>
@@ -127,6 +129,8 @@ export default async function Request({
             ))}
           </TabsList>
         </Tabs>
+
+        {error && <LoadError />}
 
         {data && data.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center mt-10">

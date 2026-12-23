@@ -46,6 +46,5 @@ export interface Item {
   created_at: Date;
   deleted_at: Date;
   claimed_by: string | null;
-  claims: Claim[];
   profiles: Profile;
 }

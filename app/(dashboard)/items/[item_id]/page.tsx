@@ -1,54 +1,34 @@
 import CarouselPhoto from "@/components/items/carousel-items";
-import ClaimButton from "@/components/items/claim-button";
+import ItemActions from "@/components/items/item-actions";
+import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
 import SafetyReminder from "@/components/ui/safety-reminder";
 import StatusBadge from "@/components/ui/status-badge";
 import { getCurrentUser } from "@/lib/auth/get-user-server";
 import { formatMonthYear, getDateFromNow } from "@/lib/date";
 import { categoryLabel } from "@/lib/items/item-fields";
+import { loadItemView } from "@/lib/items/item-view";
+import { loadItem } from "@/lib/items/load-item";
 import { createClient } from "@/lib/supabase/server";
 import { MapPin, Calendar } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-type Item_id = {
-  item_id: string;
-};
-export default async function Item({ params }: { params: Promise<Item_id> }) {
-  const { item_id } = await params;
-  const itemId = parseInt(item_id);
-  if (isNaN(itemId) || itemId <= 0) {
+export default async function ItemPage({
+  params,
+}: {
+  params: Promise<{ item_id: string }>;
+}) {
+  const supabase = await createClient();
+  const loaded = await loadItem(supabase, (await params).item_id);
+  if (!loaded.ok) {
+    if (loaded.status === 500) return <LoadError />;
     notFound();
   }
-  const supabase = await createClient();
+
+  const data = loaded.item;
   const user = await getCurrentUser();
-  let isOwner = false;
-
-  const { data, error } = await supabase
-    .from("items")
-    .select("*,profiles(*),claims(*)")
-    .eq("id", itemId)
-    .order("id", { referencedTable: "claims", ascending: false })
-    .maybeSingle();
-
-  if (error)
-    return (
-      <Wrapper className="mt-10 font-serif text-2xl">
-        Something went wrong fetching this item.
-      </Wrapper>
-    );
-  if (!data)
-    return (
-      <Wrapper className="mt-10 font-serif text-2xl">Item not found.</Wrapper>
-    );
-  if (data.deleted_at)
-    return (
-      <Wrapper className="mt-10 font-serif text-2xl">
-        This item has been removed.
-      </Wrapper>
-    );
-
-  if (user?.id === data.user_id) isOwner = true;
+  const view = await loadItemView(supabase, data, user?.id ?? null);
 
   return (
     <main>
@@ -120,7 +100,7 @@ export default async function Item({ params }: { params: Promise<Item_id> }) {
             <SafetyReminder />
 
             <div className="mt-6">
-              <ClaimButton data={data} isOwner={isOwner} />
+              <ItemActions itemId={data.id} view={view} />
             </div>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
 import { createClient } from "@/lib/supabase/server";
 import ItemsList from "@/components/items/items-list";
@@ -32,9 +33,8 @@ export default async function Items({
     query = query.eq("province_code", province);
   }
 
-  const { data: item } = await query;
-
-  const items = (item ?? []) as Item[];
+  const { data, error } = await query;
+  if (error) console.error("Loading the Items failed", error);
 
   return (
     <main>
@@ -54,7 +54,7 @@ export default async function Items({
           <ItemsFilter />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pb-10">
-          <ItemsList data={items} />
+          {error ? <LoadError /> : <ItemsList data={data as Item[]} />}
         </div>
       </Wrapper>
     </main>

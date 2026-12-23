@@ -52,12 +52,12 @@ lib/
     user-route.ts   # userRoute(): wrapper for every route handler; parseId()
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
-    get-user-client.ts   # useCurrentUser() hook — client-side
   claims/
     claims.ts       # Every Item and Claim status change; calls the SQL functions
   items/
     item-fields.ts  # Rules for the form fields, and the category list
-    load-editable-item.ts # Loads an Item for editing, or says why not
+    load-item.ts    # loadItem() for anyone, loadEditableItem() for its Owner
+    item-view.ts    # What an Item is to the person looking at it
     item-images.ts  # Image rules, and every read and write of the Storage bucket
     prepare-photos.ts # Browser only: shrinks photos before upload and drops their GPS data
   places/
@@ -89,6 +89,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Categories:** The fixed list `CATEGORIES` in the same file, stored as short codes so labels can change. Show them with `categoryLabel`: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
 - **Item location:** Province → city → barangay, picked from official place data (PSGC, April 2024) in `lib/places/`, never from a live API. The forms send the city and barangay codes, and the server looks up the names. Items store both, because 114 city and town names are not unique; filter by code. Items from before the picker have no codes until they are edited. To update the data, follow `scripts/build-places.mjs`; the source package puts independent cities such as Cebu City under the wrong province, and the script corrects that. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
 - **Date formatting:** Use `lib/date.ts` helpers (`getDateFromNow`, `formatMonthYear`), not raw Date methods.
+- **Failed loads:** When a page's query fails, log the error and show `<LoadError />`. Never show the empty state.
 - **Toasts:** Use sonner (`toast.success()`, `toast.error()`).
 
 ## Supabase
@@ -137,10 +138,9 @@ Rules (intended behaviour):
 - Claimants cannot withdraw a Claim (not supported yet).
 - A Deleted Item is a 404 for everyone, including its Owner.
 
-Where the code does not follow these rules yet (deferred; do not change the rules to match the code):
+Accepted limit:
 
-- The Item page shows a "removed" message for a Deleted Item instead of a 404. It loads `claims(*)` and relies on RLS to limit the rows to the viewer.
-- The database has no length or category checks on Item fields, so a direct Supabase write can skip the shared form rules. This is accepted: it only affects the Owner's own Item.
+- The database has no length or category checks on Item fields, so a direct Supabase write can skip the shared form rules. It only affects the Owner's own Item.
 
 ## Protected Routes
 

@@ -1,7 +1,7 @@
 import { userRoute } from "@/lib/api/user-route";
 import { validateItemFields } from "@/lib/items/item-fields";
 import { saveItemImages } from "@/lib/items/item-images";
-import { loadEditableItem } from "@/lib/items/load-editable-item";
+import { loadEditableItem } from "@/lib/items/load-item";
 
 export const PATCH = userRoute<{ item_id: string }>(
   async ({ req, params, supabase, user }) => {

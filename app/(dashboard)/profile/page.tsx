@@ -1,3 +1,4 @@
+import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
 import { requireUser } from "@/lib/auth/get-user-server";
 import { formatMonthYear } from "@/lib/date";
@@ -12,7 +13,7 @@ export default async function Profile() {
   const user = await requireUser();
 
   const [
-    { data: profileData },
+    { data: profileData, error: profileError },
     { data: itemsData, error: itemsError },
     { data: claimData, error: claimError },
   ] = await Promise.all([
@@ -28,7 +29,14 @@ export default async function Profile() {
       .eq("status", "pending")
       .eq("items.user_id", user.id),
   ]);
-  if (itemsError || claimError) return;
+  if (profileError || itemsError || claimError) {
+    console.error("Loading the profile failed", {
+      profileError,
+      itemsError,
+      claimError,
+    });
+    return <LoadError />;
+  }
   return (
     <main>
       <Wrapper className="max-w-7xl py-10 md:py-16">
