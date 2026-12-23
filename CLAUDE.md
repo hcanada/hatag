@@ -47,13 +47,15 @@ lib/
   supabase/         # Server + client Supabase helpers
     server.ts       # createClient() for Server Components / Route Handlers
     client.ts       # createClient() for Client Components
-    image-path.ts   # Extract storage path from public URL
   auth/
     get-user-server.ts   # requireUser(), getCurrentUser() — server-side
     get-user-client.ts   # useCurrentUser() hook — client-side
   claims/
     claims.ts       # Every Item and Claim status change; calls the SQL functions
+  items/
+    item-images.ts  # Image rules, and every read and write of the Storage bucket
   date.ts           # Date formatting (dayjs)
+  read-error.ts     # readError(): message to show for a failed API response
   utils.ts          # cn() merge utility
 middleware.ts       # Auth guards + /@username rewrite
 ```
@@ -73,7 +75,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Types:** Shared interfaces live in `components/types/`. Do not duplicate type definitions.
 - **UI components:** shadcn/ui lives in `components/ui/`. Add new ones via CLI, don't write from scratch.
 - **Error responses:** Use `{ error: "message" }` format with appropriate HTTP status codes.
-- **File uploads:** Storage bucket `items`, path `<user id>/<uuid>.<ext>`, with the extension taken from the MIME type. Types jpeg/png/webp, 10MB max per file. An Item has 1–5 images, counting kept and new ones. On edit the client sends only the images it keeps; the server checks they belong to the Item and removes the rest. The `images` column stores public URLs, and only the image storage module converts between URLs and paths. Removing an Item's images after it is deleted is best effort.
+- **File uploads:** Go through `lib/items/item-images.ts` only. Storage bucket `items`, path `<user id>/<uuid>.<ext>`, with the extension taken from the MIME type. Types jpeg/png/webp, 10MB max per file. An Item has 1–5 images, counting kept and new ones. On edit the client sends only the images it keeps; the server checks they belong to the Item and removes the rest. The `images` column stores public URLs, and only that module converts between URLs and paths. Removing an Item's images after it is deleted is best effort.
 - **Item form rules:** One shared module validates Item text fields. The upload form, the edit form and both route handlers use it; the server never trusts the form's own check.
 - **Categories:** A fixed list, shared by the Item form and the browse filter, stored as short codes so labels can change: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
 - **Item location:** Province → city → barangay, picked from official place data (PSGC) kept in this repo, never from a live API. Store the place codes as well as the names, because 114 city and town names are not unique. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
@@ -129,10 +131,7 @@ Rules (intended behaviour):
 Where the code does not follow these rules yet (deferred; do not change the rules to match the code):
 
 - `edit-item` allows editing Reserved and Claimed Items. Only the UI hides the button.
-- The Storage insert policy is `with check (true)`, which bypasses the API's file checks. The bucket has no size or type limits.
-- Uploads go to the bucket root as `<uuid>.<ext>`, with the extension taken from the file name.
-- `edit-item` trusts the kept and removed image lists the client sends, and counts only new files against the 5-image limit. Only the client requires at least one image.
-- Deleting an Item leaves its images in Storage.
+- Vercel refuses request bodies over about 4.5MB, so on prod an Item's photos cannot total more than that, whatever the 10MB per-file rule says. Local dev has no such limit.
 - The upload and edit forms each hold their own copy of the field rules, and the route handlers do not validate text fields at all.
 - Category, city and barangay are free text in the Item form, and no place codes are stored. The browse filter uses placeholder lists (US cities), so most Items cannot be found through it.
 - The Item page shows a "removed" message for a Deleted Item instead of a 404. It loads `claims(*)` and relies on RLS to limit the rows to the viewer.

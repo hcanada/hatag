@@ -152,12 +152,19 @@ export default async function Request({
                     className="flex flex-col group"
                   >
                     <div className="relative h-60 w-full overflow-hidden">
-                      <Image
-                        src={claim.items.images[0]}
-                        alt={claim.items.title}
-                        fill
-                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                      />
+                      {claim.items.deleted_at ? (
+                        // A Deleted Item's images are removed from Storage.
+                        <div className="h-full flex items-center justify-center bg-secondary/40 text-sm text-muted-foreground">
+                          Item deleted
+                        </div>
+                      ) : (
+                        <Image
+                          src={claim.items.images[0]}
+                          alt={claim.items.title}
+                          fill
+                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                        />
+                      )}
                       <StatusBadge
                         status={claim.status}
                         className="absolute top-3 left-3"

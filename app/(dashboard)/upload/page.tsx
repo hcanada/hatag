@@ -8,8 +8,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { ImageIcon, LoaderCircle, X } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { readError } from "@/lib/read-error";
 import React, { useState } from "react";
 import { toast } from "sonner";
+import { findImageError, IMAGE_TYPES } from "@/lib/items/item-images";
 
 const VALIDATION = {
   title: { min: 3, max: 100 },
@@ -17,12 +19,6 @@ const VALIDATION = {
   category: { min: 2, max: 50 },
   city: { min: 2, max: 50 },
   barangay: { min: 2, max: 50 },
-};
-
-const IMAGE_VALIDATION = {
-  maxSize: 10 * 1024 * 1024, // 10MB
-  maxFiles: 5,
-  allowedTypes: ["image/jpeg", "image/png", "image/webp"],
 };
 
 export default function Upload() {
@@ -42,29 +38,12 @@ export default function Upload() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles: File[] = Array.from(e.currentTarget.files ?? []);
 
-    // Validate each file
-    for (const file of selectedFiles) {
-      // Check file type
-      if (!IMAGE_VALIDATION.allowedTypes.includes(file.type)) {
-        toast.error(
-          `Invalid file type: ${file.name}. Use JPG, PNG, GIF, or WebP`,
-        );
-        e.target.value = ""; // Reset input
-        return;
-      }
-      // Check file size
-      if (file.size > IMAGE_VALIDATION.maxSize) {
-        toast.error(`File too large: ${file.name}. Max size is 5MB`);
-        e.target.value = ""; // Reset input
-        return;
-      }
-    }
+    if (selectedFiles.length === 0) return;
 
-    // Check total file count
-    const totalFiles = files.length + selectedFiles.length;
-    if (totalFiles > IMAGE_VALIDATION.maxFiles) {
-      toast.error(`Maximum ${IMAGE_VALIDATION.maxFiles} images allowed`);
-      e.target.value = "";
+    const imageError = findImageError([...files, ...selectedFiles]);
+    if (imageError) {
+      toast.error(imageError);
+      e.target.value = ""; // Reset input
       return;
     }
 
@@ -162,8 +141,9 @@ export default function Upload() {
       return;
     }
 
-    if (!files.length) {
-      toast.warning("At least one image is required");
+    const imageError = findImageError(files);
+    if (imageError) {
+      toast.warning(imageError);
       setLoading(false);
       return;
     }
@@ -202,8 +182,7 @@ export default function Upload() {
     });
     if (!res.ok) {
       setLoading(false);
-      const result = await res.json();
-      toast.error(result.error || "Something went wrong");
+      toast.error(await readError(res));
       return;
     }
 
@@ -351,7 +330,7 @@ export default function Upload() {
                       </span>
                       <Input
                         type="file"
-                        accept="image/*"
+                        accept={IMAGE_TYPES}
                         multiple
                         onChange={handleFileChange}
                         className="hidden"

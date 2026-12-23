@@ -1,4 +1,5 @@
 import { deleteItem } from "@/lib/claims/claims";
+import { removeItemImages } from "@/lib/items/item-images";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -15,8 +16,8 @@ export async function POST(
     return NextResponse.json({ error: "Please log in" }, { status: 401 });
   }
 
-  const { item_id } = await params;
-  const result = await deleteItem(supabase, Number(item_id));
+  const itemId = Number((await params).item_id);
+  const result = await deleteItem(supabase, itemId);
 
   if (!result.ok) {
     return NextResponse.json(
@@ -24,5 +25,13 @@ export async function POST(
       { status: result.status },
     );
   }
+
+  const { data: item } = await supabase
+    .from("items")
+    .select("images")
+    .eq("id", itemId)
+    .single();
+  await removeItemImages(supabase, item?.images ?? []);
+
   return NextResponse.json({ message: "success" });
 }
