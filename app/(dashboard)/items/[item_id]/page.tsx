@@ -1,5 +1,6 @@
 import MessageButton from "@/components/chats/message-button";
 import CarouselPhoto from "@/components/items/carousel-items";
+import ShareButton from "@/components/items/share-button";
 import ItemActions from "@/components/items/item-actions";
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
@@ -8,20 +9,46 @@ import StatusBadge from "@/components/ui/status-badge";
 import { getCurrentUser } from "@/lib/auth/get-user-server";
 import { formatMonthYear, getDateFromNow } from "@/lib/date";
 import { categoryLabel } from "@/lib/items/item-fields";
+import { itemPreview } from "@/lib/items/item-preview";
 import { loadItemView } from "@/lib/items/item-view";
 import { loadItem } from "@/lib/items/load-item";
 import { createClient } from "@/lib/supabase/server";
 import { MapPin, Calendar } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
-export default async function ItemPage({
+type ItemPageProps = { params: Promise<{ item_id: string }> };
+
+/** Loads the Item once, for both the page and its metadata. */
+const load = cache(async (id: string) => loadItem(await createClient(), id));
+
+/** The card that other apps show for a link to this Item. */
+export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ item_id: string }>;
-}) {
-  const supabase = await createClient();
-  const loaded = await loadItem(supabase, (await params).item_id);
+}: ItemPageProps): Promise<Metadata> {
+  const { item_id } = await params;
+  const loaded = await load(item_id);
+  if (!loaded.ok) return { title: "Item not found" };
+
+  const { title, description } = itemPreview(loaded.item);
+  return {
+    title,
+    description,
+    openGraph: {
+      siteName: "Hatag",
+      type: "website",
+      title,
+      description,
+      url: `/items/${item_id}`,
+      images: loaded.item.images.slice(0, 1),
+    },
+  };
+}
+
+export default async function ItemPage({ params }: ItemPageProps) {
+  const loaded = await load((await params).item_id);
   if (!loaded.ok) {
     if (loaded.status === 500) return <LoadError />;
     notFound();
@@ -29,6 +56,7 @@ export default async function ItemPage({
 
   const data = loaded.item;
   const user = await getCurrentUser();
+  const supabase = await createClient();
   const view = await loadItemView(supabase, data, user?.id ?? null);
 
   return (
@@ -111,6 +139,12 @@ export default async function ItemPage({
             <div className="mt-6">
               <ItemActions itemId={data.id} view={view} />
             </div>
+
+            {data.status !== "claimed" && (
+              <div className="mt-3">
+                <ShareButton itemId={data.id} title={data.title} />
+              </div>
+            )}
           </div>
         </div>
       </Wrapper>

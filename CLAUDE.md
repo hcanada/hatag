@@ -30,7 +30,7 @@ app/
     requests/       # Claims on the Owner's Items
     my-claims/      # Claims the user sent
     messages/       # The list of Chats, and [username]/ for one Chat
-    profile/        # Private profile
+    profile/        # Private profile, and edit/ for the name and bio
     u/[username]/   # Public profile
   api/              # Route handlers (mutations; GET only for the two NavBar icons)
     upload-item/
@@ -42,6 +42,7 @@ app/
     messages/       # GET: unread Chats; POST: send; PATCH: mark as read
     blocks/
     reports/
+    profile/
 components/
   ui/               # shadcn/ui primitives (do not edit manually — use `npx shadcn@latest add`)
   layout/           # NavBar, Wrapper, usePageShown()
@@ -50,6 +51,7 @@ components/
   auth/             # Auth forms
   claimrequest/     # Claim action buttons
   notifications/    # The bell in the NavBar
+  profile/          # The form for the name and bio
   chats/            # The Chat itself, its menu, the Message button, the NavBar icon
   types/            # Shared TypeScript interfaces (Item, Profile, Claim, SearchParams)
 lib/
@@ -70,10 +72,13 @@ lib/
     item-fields.ts  # Rules for the form fields, and the category list
     load-item.ts    # loadItem() for anyone, loadEditableItem() for its Owner
     item-view.ts    # What an Item is to the person looking at it
+    item-preview.ts # The text on link previews in other apps
     item-images.ts  # Image rules, and every read and write of the Storage bucket
     prepare-photos.ts # Browser only: shrinks photos before upload and drops their GPS data
   notifications/
     notifications.ts # Loads notifications, marks them read, and words them
+  profile/
+    profile-fields.ts # Rules for the name and bio, also used at sign-up
   places/
     places.ts       # Provinces, cities and barangays; findLocation()
     data/           # Built by scripts/build-places.mjs. Do not edit by hand
@@ -102,6 +107,9 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Item form rules:** `validateItemFields` in `lib/items/item-fields.ts` checks every field except the photos. The upload form, the edit form and both route handlers use it; the server never trusts the form's own check.
 - **Categories:** The fixed list `CATEGORIES` in the same file, stored as short codes so labels can change. Show them with `categoryLabel`: Furniture; Appliances; Kitchen & Home; Electronics & Gadgets; Clothing & Shoes; Baby & Kids; Books & School Supplies; Toys & Games; Sports & Hobbies; Tools & Building Materials; Garden & Pet Supplies; Other. No food or medicine category.
 - **Item location:** Province → city → barangay, picked from official place data (PSGC, April 2024) in `lib/places/`, never from a live API. The forms send the city and barangay codes, and the server looks up the names. Items store both, because 114 city and town names are not unique; filter by code. Items from before the picker have no codes until they are edited. To update the data, follow `scripts/build-places.mjs`; the source package puts independent cities such as Cebu City under the wrong province, and the script corrects that. Metro Manila is listed with the provinces. Never collect a street, postal code or map pin: Item pages are public.
+- **Browse:** The Browse page and the home page list only Available Items. Reserved and Claimed Items still open from a direct link and show on their Owner's profile.
+- **Link previews:** An Item page's metadata (`itemPreview`) shows its photo, title, place and description in other apps. Never add the Owner's name to it. Other pages use `app/opengraph-image.tsx`.
+- **Profiles:** Users can change only their name and bio; the database grants nothing else. Usernames are fixed, because profile and Chat links use them.
 - **Date formatting:** Use `lib/date.ts` helpers (`getDateFromNow`, `formatMonthYear`), not raw Date methods.
 - **Wording on screen:** Use the `GLOSSARY.md` terms: "claim" (not "request"), "reject" (not "decline"), "reservation". For people, say "neighbor", "owner" or "the person it was reserved for", not "claimant". Say "claimed" only for an Item that was handed over. Never promise an email or a phone alert: notifications show only in the app.
 - **Failed loads:** When a page's query fails, log the error and show `<LoadError />`. Never show the empty state.
@@ -176,7 +184,7 @@ Accepted limit:
 
 ## Protected Routes
 
-Middleware guards: `/upload`, `/requests`, `/my-claims`, `/messages`, `/items/:id/edit`. Unauthenticated users are redirected to `/login?redirect=<path>`. Logged-in users are blocked from `/login` and `/signup`.
+Middleware guards: `/upload`, `/requests`, `/my-claims`, `/messages`, `/profile/edit`, `/items/:id/edit`. Unauthenticated users are redirected to `/login?redirect=<path>`. Logged-in users are blocked from `/login` and `/signup`.
 
 ## Agent skills
 

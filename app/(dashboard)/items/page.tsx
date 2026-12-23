@@ -4,21 +4,35 @@ import { createClient } from "@/lib/supabase/server";
 import ItemsList from "@/components/items/items-list";
 import { Item } from "@/components/types/item";
 import { ItemsFilter } from "@/components/items/item-filter";
+import PageLinks from "@/components/items/page-links";
 import { SearchParams } from "@/components/types/search-params";
+import { parseId } from "@/lib/api/user-route";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Browse free items" };
+
+// Fills whole rows of 2 and of 3.
+const PAGE_SIZE = 24;
 
 export default async function Items({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  const { q, category, province, city } = await searchParams;
+  const { page: rawPage, ...filters } = await searchParams;
+  const { q, category, province, city } = filters;
+  const page = parseId(rawPage ?? "") ?? 1;
+  const start = (page - 1) * PAGE_SIZE;
   const supabase = await createClient();
 
   let query = supabase
     .from("items")
     .select("*,profiles(*)")
     .is("deleted_at", null)
-    .order("id", { ascending: false });
+    .eq("status", "available")
+    .order("id", { ascending: false })
+    // One extra shows whether there is a next page.
+    .range(start, start + PAGE_SIZE);
 
   if (q) {
     query = query.ilike("title", `%${q}%`);
@@ -54,8 +68,19 @@ export default async function Items({
           <ItemsFilter />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pb-10">
-          {error ? <LoadError /> : <ItemsList data={data as Item[]} />}
+          {error ? (
+            <LoadError />
+          ) : (
+            <ItemsList data={(data as Item[]).slice(0, PAGE_SIZE)} />
+          )}
         </div>
+        {data && (
+          <PageLinks
+            page={page}
+            hasNext={data.length > PAGE_SIZE}
+            filters={filters}
+          />
+        )}
       </Wrapper>
     </main>
   );
