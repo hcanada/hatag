@@ -4,6 +4,7 @@ import {
   cancelReservation,
   markItemClaimed,
   rejectClaim,
+  withdrawClaim,
 } from "@/lib/claims/claims";
 
 const actions = new Map([
@@ -11,6 +12,8 @@ const actions = new Map([
   ["rejected", rejectClaim],
   ["claimed", markItemClaimed],
   ["cancel", cancelReservation],
+  // The only one for the Claimant; the others are for the Owner.
+  ["withdraw", withdrawClaim],
 ]);
 
 export const POST = userRoute(async ({ req, supabase }) => {

@@ -1,3 +1,4 @@
+import WithdrawButton from "@/components/claimrequest/withdraw-button";
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
 import type { MyClaim } from "@/components/types/item";
@@ -61,7 +62,7 @@ export default async function MyClaims() {
             {claims.map((claim) => (
               <li
                 key={claim.id}
-                className="bg-card rounded-lg overflow-hidden shadow-sm"
+                className="bg-card rounded-lg overflow-hidden shadow-sm flex flex-col"
               >
                 {claim.item_deleted ? (
                   <ClaimCard claim={claim} />
@@ -69,6 +70,15 @@ export default async function MyClaims() {
                   <Link href={`/items/${claim.item_id}`} className="block group">
                     <ClaimCard claim={claim} />
                   </Link>
+                )}
+                {(claim.status === "pending" ||
+                  claim.status === "approved") && (
+                  <div className="px-5 pb-5 mt-auto">
+                    <WithdrawButton
+                      claimId={claim.id}
+                      isReserved={claim.status === "approved"}
+                    />
+                  </div>
                 )}
               </li>
             ))}

@@ -103,7 +103,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - Auth env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - Storage bucket: `items`
 - RLS is enabled on all tables, but some policies are looser than the app's checks (see Item and Claim Flow). Server-side ownership checks are required, not optional.
-- Status changes use the SQL functions `send_claim`, `approve_claim`, `reject_claim`, `mark_item_claimed`, `cancel_reservation` and `delete_item`. Call them only through `lib/claims/claims.ts`, which maps their `HG4xx` error codes to HTTP responses.
+- Status changes use the SQL functions `send_claim`, `approve_claim`, `reject_claim`, `mark_item_claimed`, `cancel_reservation`, `withdraw_claim` and `delete_item`. Call them only through `lib/claims/claims.ts`, which maps their `HG4xx` error codes to HTTP responses.
 - Clients can write only the Item columns granted in `20261223000001_block_direct_status_writes.sql` and later migrations. A new Item column that the app writes needs its own `grant insert (...)` and `grant update (...)`.
 
 ### Environments
@@ -133,23 +133,22 @@ Domain terms are defined in `GLOSSARY.md`. Use them in code, comments and docs.
 Rules (intended behaviour):
 
 - Item: Available → Reserved (Owner approves a Claim) → Claimed (handed over). Claimed is final.
-- Reserved → Available when the Owner cancels the Reservation.
-- Claim: Pending → Approved or Rejected. Approved → Completed when the Item is Claimed, or → Cancelled if the Reservation ends without a hand-over.
+- Reserved → Available when the Owner cancels the Reservation or the Claimant withdraws the Approved Claim.
+- Claim: Pending → Approved or Rejected. Approved → Completed when the Item is Claimed, or → Cancelled if the Owner ends the Reservation without a hand-over. Pending or Approved → Withdrawn when the Claimant takes it back.
 - Approving a Claim rejects every other Pending Claim on that Item.
-- Anyone except the Owner may send a Claim on an Available Item, unless they already have a Pending Claim on it. Earlier Rejected or Cancelled Claims on the Item do not block a new one.
-- After a cancelled Reservation, Rejected Claims stay Rejected.
+- Anyone except the Owner may send a Claim on an Available Item, unless they already have a Pending Claim on it. Earlier Rejected, Cancelled or Withdrawn Claims on the Item do not block a new one.
+- When a Reservation ends without a hand-over, Rejected Claims stay Rejected.
 - Owners may edit an Item only while it is Available.
 - Status changes go only through SQL functions, never direct table writes (see `docs/adr/0001-status-changes-only-through-sql-functions.md`).
 - Owners may delete an Item in any state. Pending Claims become Rejected and an Approved Claim becomes Cancelled.
-- Claimants cannot withdraw a Claim (not supported yet).
 - A Deleted Item is a 404 for everyone, including its Owner. Claimants still see its title in "My claims", through the SQL function `my_claims`, because RLS hides the Item from them.
 
 Notifications:
 
 - The status functions insert them, in the same transaction as the change. A new status change must decide who to tell, and a test in `supabase/tests/notifications.test.sql` must cover it.
-- The Owner hears about a new Claim. A Claimant hears when their Claim is approved or rejected, their Reservation is cancelled, or the Item is deleted while their Claim is open. A hand-over tells nobody.
-- When a Reservation is cancelled, the Claimants who were Rejected because that Claim was approved hear that the Item is available again. Those the Owner rejected directly do not.
-- A rejection reads the same in both cases. Do not add anything a Claimant can read that shows which one it was. `cancel_reservation` finds them by `claims.updated_at`, which `approve_claim` sets to the same time on the chosen and the rejected Claims.
+- The Owner hears about a new Claim, and when an Approved Claim is withdrawn. Withdrawing a Pending Claim tells nobody. A Claimant hears when their Claim is approved or rejected, their Reservation is cancelled, or the Item is deleted while their Claim is open. A hand-over tells nobody.
+- When a Reservation is cancelled or withdrawn, the Claimants who were Rejected because that Claim was approved hear that the Item is available again. Those the Owner rejected directly do not.
+- A rejection reads the same in both cases. Do not add anything a Claimant can read that shows which one it was. `end_reservation`, which `cancel_reservation` and `withdraw_claim` share, finds them by `claims.updated_at`, which `approve_claim` sets to the same time on the chosen and the rejected Claims.
 - The bell loads on each page change and when the tab is shown again. It is not live.
 
 Accepted limit:

@@ -1,7 +1,7 @@
 -- Tests every Item and Claim status change (ADR 0001).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(60);
 
 -- ------------------------------------------------------------
 -- Helpers and fixtures
@@ -64,16 +64,21 @@ insert into public.claims (id, item_id, user_id, status) overriding system value
 select ok(not has_function_privilege('anon', f, 'execute'), 'anon cannot call ' || f)
 from unnest(array[
   'public.send_claim(bigint)', 'public.approve_claim(bigint)', 'public.reject_claim(bigint)',
-  'public.mark_item_claimed(bigint)', 'public.cancel_reservation(bigint)', 'public.delete_item(bigint)'
+  'public.mark_item_claimed(bigint)', 'public.cancel_reservation(bigint)', 'public.delete_item(bigint)',
+  'public.withdraw_claim(bigint)'
 ]) f;
 select ok(
   not has_function_privilege('authenticated', 'public.lock_claim_for_owner(bigint, text)', 'execute'),
   'users cannot call the internal helper');
+select ok(
+  not has_function_privilege('authenticated', 'public.end_reservation(public.claims, text)', 'execute'),
+  'nor the one that ends a Reservation');
 
 set local role authenticated;
 select throws_ok('select public.send_claim(9001)', 'HG401', null, 'send_claim needs a logged-in user');
 select throws_ok('select public.approve_claim(9151)', 'HG401', null, 'Claim actions need a logged-in user');
 select throws_ok('select public.delete_item(9001)', 'HG401', null, 'delete_item needs a logged-in user');
+select throws_ok('select public.withdraw_claim(9151)', 'HG401', null, 'withdraw_claim needs a logged-in user');
 reset role;
 
 -- ------------------------------------------------------------
@@ -158,6 +163,46 @@ select public.delete_item(9009);
 select is(test.item(9009) || ', ' || test.claim(9111), 'claimed for ana (deleted), completed',
   'deleting a Claimed Item leaves its Completed Claim alone');
 select throws_ok('select public.delete_item(9007)', 'HG404', null, 'an Item cannot be deleted twice');
+
+-- ------------------------------------------------------------
+-- withdraw_claim
+-- ------------------------------------------------------------
+
+reset role;
+insert into public.items (id, user_id, title, status, claimed_by) values
+  (9010, '00000000-0000-0000-0000-00000000000a', 'pending to withdraw',  'available', null),
+  (9011, '00000000-0000-0000-0000-00000000000a', 'reserved to withdraw', 'reserved', '00000000-0000-0000-0000-00000000000b');
+insert into public.claims (id, item_id, user_id, status) overriding system value values
+  (9201, 9010, '00000000-0000-0000-0000-00000000000b', 'pending'),
+  (9202, 9010, '00000000-0000-0000-0000-00000000000c', 'pending'),
+  (9211, 9011, '00000000-0000-0000-0000-00000000000b', 'approved'),
+  (9212, 9011, '00000000-0000-0000-0000-00000000000c', 'rejected');
+
+select test.login('00000000-0000-0000-0000-00000000000a');
+select throws_ok('select public.withdraw_claim(9201)', 'HG403', null, 'an Owner cannot withdraw a Claim on their Item');
+select test.login('00000000-0000-0000-0000-00000000000c');
+select throws_ok('select public.withdraw_claim(9211)', 'HG403', null, 'nor can another Claimant');
+
+select test.login('00000000-0000-0000-0000-00000000000b');
+select throws_ok('select public.withdraw_claim(999999)', 'HG404', null, 'no withdrawing an unknown Claim');
+select throws_ok('select public.withdraw_claim(9104)', 'HG404', null, 'no withdrawing on a Deleted Item');
+select throws_ok('select public.withdraw_claim(9103)', 'HG409', null, 'a Completed Claim cannot be withdrawn');
+
+select public.withdraw_claim(9201);
+select is(test.item(9010) || ', ' || test.claim(9201) || ', ' || test.claim(9202), 'available, withdrawn, pending',
+  'withdrawing a Pending Claim changes only that Claim');
+select throws_ok('select public.withdraw_claim(9201)', 'HG409', null, 'a Claim cannot be withdrawn twice');
+select lives_ok('select public.send_claim(9010)', 'a Claimant who withdrew may claim again');
+
+select public.withdraw_claim(9211);
+select is(test.item(9011) || ', ' || test.claim(9211) || ', ' || test.claim(9212), 'available, withdrawn, rejected',
+  'withdrawing an Approved Claim makes the Item Available, and Rejected Claims stay Rejected');
+
+select test.login('00000000-0000-0000-0000-00000000000a');
+select throws_ok('select public.approve_claim(9201)', 'HG409', null, 'a Withdrawn Claim cannot be approved');
+select throws_ok('select public.mark_item_claimed(9211)', 'HG409', null, 'or handed over');
+select throws_ok('select public.cancel_reservation(9211)', 'HG409', null, 'or cancelled');
+select lives_ok('select public.approve_claim(9202)', 'the Owner can approve someone else after a withdrawal');
 
 select * from finish();
 rollback;

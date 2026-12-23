@@ -7,6 +7,7 @@ import {
   markItemClaimed,
   rejectClaim,
   sendClaim,
+  withdrawClaim,
 } from "./claims";
 
 function fakeSupabase(code?: string) {
@@ -25,6 +26,7 @@ describe("status changes", () => {
     [rejectClaim, "reject_claim", { p_claim_id: 7 }],
     [markItemClaimed, "mark_item_claimed", { p_claim_id: 7 }],
     [cancelReservation, "cancel_reservation", { p_claim_id: 7 }],
+    [withdrawClaim, "withdraw_claim", { p_claim_id: 7 }],
     [deleteItem, "delete_item", { p_item_id: 7 }],
   ])("%o calls %s", async (change, fn, args) => {
     const { rpc, client } = fakeSupabase();

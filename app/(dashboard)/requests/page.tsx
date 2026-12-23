@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Gift,
   Inbox,
+  Undo2,
   MapPin,
   XCircle,
   type LucideIcon,
@@ -76,7 +77,17 @@ const TABS: ClaimTab[] = [
       icon: Ban,
       iconClass: "text-muted-foreground",
       title: "No cancelled reservations",
-      text: "Reservations that ended without a hand-over are kept here.",
+      text: "Reservations you ended without a hand-over are kept here.",
+    },
+  },
+  {
+    status: "withdrawn",
+    label: "Withdrawn",
+    empty: {
+      icon: Undo2,
+      iconClass: "text-muted-foreground",
+      title: "No withdrawn claims",
+      text: "Claims that neighbors took back are kept here.",
     },
   },
 ];

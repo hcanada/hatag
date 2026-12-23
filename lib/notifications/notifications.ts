@@ -134,6 +134,18 @@ export function describeNotification({
         ],
         href: "/my-claims",
       };
+    case "reservation_withdrawn": {
+      const { first_name, last_name } = claim.profiles;
+      return {
+        parts: [
+          { text: `${first_name} ${last_name}`, strong: true },
+          { text: " withdrew their claim on your " },
+          title,
+          { text: ". It is available again." },
+        ],
+        href: `/requests?status=${claim.status}`,
+      };
+    }
     case "item_deleted":
       return {
         parts: [title, { text: " was removed by its owner" }],

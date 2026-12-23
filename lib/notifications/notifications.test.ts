@@ -37,6 +37,7 @@ describe("describeNotification", () => {
     ["claim_approved", "Your claim on Wooden Chair was approved", "/items/7"],
     ["claim_rejected", "Your claim on Wooden Chair was not chosen this time", "/my-claims"],
     ["reservation_cancelled", "Your reservation for Wooden Chair was cancelled", "/my-claims"],
+    ["reservation_withdrawn", "Ana Cruz withdrew their claim on your Wooden Chair. It is available again.", "/requests?status=pending"],
     ["item_deleted", "Wooden Chair was removed by its owner", "/my-claims"],
     ["item_available_again", "Wooden Chair is available again", "/items/7"],
   ] as const)("words %s", (type, text, href) => {

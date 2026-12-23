@@ -1,5 +1,6 @@
 "use client";
 import DialogAuth from "@/components/auth/dialog-auth-form";
+import WithdrawButton from "@/components/claimrequest/withdraw-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -77,15 +78,23 @@ export default function ItemActions({ itemId, view }: ItemActionsProps) {
       return <SendClaim itemId={itemId} />;
     case "claim-pending":
       return (
-        <Notice tone="good" title="Claim sent">
-          The owner will review your claim.
-        </Notice>
+        <div className="space-y-3">
+          <Notice tone="good" title="Claim sent">
+            The owner will review your claim.
+          </Notice>
+          <WithdrawButton claimId={view.claimId} isReserved={false} />
+        </div>
       );
     case "reserved-for-you":
       return (
-        <Notice tone="good" title="Reserved for you">
-          The owner approved your claim.
-        </Notice>
+        <div className="space-y-3">
+          <Notice tone="good" title="Reserved for you">
+            The owner approved your claim.
+          </Notice>
+          {view.claimId !== null && (
+            <WithdrawButton claimId={view.claimId} isReserved />
+          )}
+        </div>
       );
     case "reserved-for-other":
       return (
