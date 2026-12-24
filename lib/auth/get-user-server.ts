@@ -1,6 +1,7 @@
 // lib/auth.ts
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 export async function requireUser() {
   const supabase = await createClient();
@@ -16,7 +17,8 @@ export async function requireUser() {
   return user;
 }
 
-export async function getCurrentUser() {
+/** Asks Supabase once for each page, however many components need it. */
+export const getCurrentUser = cache(async () => {
   const supabase = await createClient();
 
   const {
@@ -24,4 +26,4 @@ export async function getCurrentUser() {
   } = await supabase.auth.getUser();
 
   return user;
-}
+});

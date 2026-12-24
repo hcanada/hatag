@@ -39,6 +39,7 @@ export async function middleware(request: NextRequest) {
     "/upload",
     "/requests",
     "/my-claims",
+    "/saved",
     "/profile/edit",
     "/settings",
   ];
@@ -70,6 +71,7 @@ export const config = {
     "/upload",
     "/requests",
     "/my-claims",
+    "/saved",
     "/messages/:path*",
     "/profile/edit",
     "/settings",

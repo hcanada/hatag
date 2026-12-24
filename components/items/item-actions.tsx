@@ -147,7 +147,7 @@ function LogInToClaim() {
       <Button onClick={() => setOpen(true)} size="lg" className="w-full">
         Claim this item
       </Button>
-      <DialogAuth open={open} setOpen={setOpen} />
+      <DialogAuth open={open} setOpen={setOpen} reason="claim" />
     </>
   );
 }
