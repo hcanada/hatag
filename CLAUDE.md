@@ -31,6 +31,7 @@ app/
     upload/         # Item upload page
     requests/       # Claims on the Owner's Items
     my-claims/      # Claims the user sent
+    saved/          # Saved items
     messages/       # The list of Chats, and [username]/ for one Chat
     profile/        # Redirects to the own /u/ page; edit/ for the name and bio
     settings/       # Email, "Change password" and "Delete account"
@@ -41,8 +42,9 @@ app/
     upload-item/
     edit-item/[item_id]/
     delete-item/[item_id]/
-    claims/         # GET: Claims waiting for the user's decision; POST: send one
-    requestclaim/
+    claims/         # GET: Claims waiting for the user's decision; POST: send one; PATCH: edit its Note
+    requestclaim/   # Every other change to a Claim, and saying salamat
+    saved/          # POST: save an Item; DELETE: remove it
     notifications/  # GET: the bell's list; PATCH: mark as read
     messages/       # GET: unread Chats; POST: send; PATCH: mark as read
     blocks/
@@ -56,9 +58,9 @@ components/
   items/            # Item-related components
   places/           # Location picker and filter
   auth/             # Auth forms
-  claimrequest/     # Claim action buttons
+  claimrequest/     # Claim action buttons, the Note and the Salamat button
   notifications/    # The bell in the NavBar
-  profile/          # The form for the name and bio
+  profile/          # The form for the name and bio, and SalamatCount
   reports/          # The report form, and the button on the Item page
   settings/         # The forms to change the password and delete the account
   legal/            # The frame of the privacy policy and the terms
@@ -84,12 +86,16 @@ lib/
   reports/
     reports.ts      # Reports about people and Items, and their reasons
   claims/
-    claims.ts       # Every Item and Claim status change; calls the SQL functions
+    claims.ts       # Every Item and Claim status change, Notes and Salamat; calls the SQL functions
+    group-claims.ts # groupClaims(): Claims on the same Item together
+    salamat.ts      # countSalamats() and its wording
   items/
     item-fields.ts  # Rules for the form fields, and the category list
     load-item.ts    # loadItem() for anyone, loadEditableItem() for its Owner
     item-view.ts    # What an Item is to the person looking at it
     item-preview.ts # The text on link previews in other apps
+    browse-items.ts # browseItems(): Browse, its filters and the search
+    saved-items.ts  # Saved items
     item-draft.ts   # Browser only: the unfinished "Post an item" form
     item-images.ts  # Image rules, and every read and write of the Storage bucket
     prepare-photos.ts # Browser only: shrinks photos before upload and drops their GPS data
@@ -138,6 +144,8 @@ middleware.ts       # Auth guards + /@username rewrite
 - **Fonts:** Use `font-serif` (headings) and `font-sans`. Never `var(--font-sans)` or `var(--font-serif)` in CSS: they are empty, because next/font defines its variables on `<body>`. DM Serif Display has one weight, so do not make it bold.
 - **Going back:** A page that people reach from a list starts with `<BackButton fallback="...">`. The fallback is for a link that was opened directly.
 - **Browse:** The Browse page and the home page list only Available Items. Reserved and Claimed Items still open from a direct link and show on their Owner's profile.
+- **Search:** `search_items` finds Available Items with every word in the title or description, title matches first. It returns IDs and columns to filter by, and `browseItems` loads the Items.
+- **Item cards:** `ItemsList` is a Server Component that loads which Items the user saved. The heart sits next to the card's link, not inside it.
 - **Link previews:** An Item page's metadata (`itemPreview`) shows its photo, title, place and description in other apps. Never add the Owner's name to it. Other pages use `app/opengraph-image.tsx`.
 - **Profiles:** Users can change only their name and bio; the database grants nothing else. Usernames are fixed, because profile and Chat links use them.
 - **Passwords:** They go from the browser straight to Supabase, never through a route handler or a log.
@@ -154,7 +162,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - Auth env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - Storage bucket: `items`
 - RLS is enabled on all tables, but some policies are looser than the app's checks (see Item and Claim Flow). Server-side ownership checks are required, not optional.
-- Status changes use the SQL functions `send_claim`, `approve_claim`, `reject_claim`, `mark_item_claimed`, `cancel_reservation`, `withdraw_claim` and `delete_item`. Call them only through `lib/claims/claims.ts`, which maps their `HG4xx` error codes to HTTP responses.
+- Status changes use the SQL functions `send_claim`, `approve_claim`, `reject_claim`, `mark_item_claimed`, `cancel_reservation`, `withdraw_claim` and `delete_item`. `edit_claim_note` and `say_salamat` work the same way. Call them only through `lib/claims/claims.ts`, which maps their `HG4xx` error codes to HTTP responses.
 - Clients can write only the Item columns granted in `20261223000001_block_direct_status_writes.sql` and later migrations. A new Item column that the app writes needs its own `grant insert (...)` and `grant update (...)`.
 - In a policy, write `(select auth.uid())`, not `auth.uid()`, which runs again for every row. Give every foreign key an index.
 
@@ -199,10 +207,26 @@ Rules (intended behaviour):
 Notifications:
 
 - The status functions insert them, in the same transaction as the change. A new status change must decide who to tell, and a test in `supabase/tests/notifications.test.sql` must cover it.
-- The Owner hears about a new Claim, and when an Approved Claim is withdrawn. Withdrawing a Pending Claim tells nobody. A Claimant hears when their Claim is approved or rejected, their Reservation is cancelled, or the Item is deleted while their Claim is open. A hand-over tells nobody.
+- The Owner hears about a new Claim, and when an Approved Claim is withdrawn. Withdrawing a Pending Claim tells nobody. A Claimant hears when their Claim is approved or rejected, their Reservation is cancelled, or the Item is deleted while their Claim is open. A hand-over asks the Claimant to say salamat, and a Salamat tells the Owner.
 - When a Reservation is cancelled or withdrawn, the Claimants who were Rejected because that Claim was approved hear that the Item is available again. Those the Owner rejected directly do not.
 - A rejection reads the same in both cases. Do not add anything a Claimant can read that shows which one it was. `end_reservation`, which `cancel_reservation` and `withdraw_claim` share, finds them by `claims.updated_at`, which `approve_claim` sets to the same time on the chosen and the rejected Claims.
 - The bell loads on each page change and when the tab is shown again. It is not live.
+
+Notes:
+
+- Optional, up to 300 characters (`MAX_NOTE`). Only the Claimant and the Owner can read one.
+- The Claimant can edit it while the Claim is Pending. The Owner then sees "Edited", but no notification.
+- Never change `claims.updated_at` with it: `end_reservation` compares that, and `clean_up` counts from it.
+
+Salamat:
+
+- Only the Claimant of a Completed Claim can say it, once for each Item, and it cannot be taken back.
+- Everyone sees how many people said it, never who: that would show who received an Item. Clients read the number from `count_salamats`, which counts people, so that one friend cannot push it up. Show nothing at zero.
+- It says that people were happy, not that someone is safe. Never call it "trusted" or "verified", and do not show an Owner how many a Claimant has.
+
+Saved items:
+
+- Private. Never show an Owner who saved an Item, or how many people did. A change to a Saved item tells nobody.
 
 Chat:
 
@@ -222,10 +246,10 @@ Reports:
 
 Deleting data:
 
-- `delete_account` only deletes the row in `auth.users`. The trigger `handle_deleted_user` does the rest, also for an account deleted in the Supabase dashboard: it ends Reservations, tells the people involved, and deletes Items, Claims, notifications and Blocks. A new table with a user's data needs a line there and a test in `supabase/tests/delete_account.test.sql`.
+- `delete_account` only deletes the row in `auth.users`. The trigger `handle_deleted_user` does the rest, also for an account deleted in the Supabase dashboard: it ends Reservations, tells the people involved, and deletes Items, Claims, notifications, Blocks, Saved items and Salamats. A new table with a user's data needs a line there and a test in `supabase/tests/delete_account.test.sql`.
 - A deleted account keeps an empty profile while the other person still has the Chat (ADR 0002). Such a profile has `deleted_at` set: it has no page, and nobody can message it.
 - SQL cannot delete files in Storage, so the app removes the photos first. An account deleted in the dashboard leaves its photos behind: delete the folder `<user id>` in the bucket `items` there.
-- `clean_up` runs every day at 3:00 in the Philippines (pg_cron). It deletes Messages after 6 months, empty Chats, and Items 30 days after they were Deleted, with their Claims. Reports have no time limit yet.
+- `clean_up` runs every day at 3:00 in the Philippines (pg_cron). It deletes Messages after 6 months, empty Chats, Notes 30 days after their Claim ended, and Items 30 days after they were Deleted, with their Claims. A Salamat outlives its Item. Reports have no time limit yet.
 
 Accepted limit:
 
@@ -233,7 +257,7 @@ Accepted limit:
 
 ## Protected Routes
 
-Middleware guards: `/upload`, `/requests`, `/my-claims`, `/messages`, `/profile/edit`, `/settings`, `/items/:id/edit`. Unauthenticated users are redirected to `/login?redirect=<path>`. Logged-in users are blocked from `/login` and `/signup`.
+Middleware guards: `/upload`, `/requests`, `/my-claims`, `/saved`, `/messages`, `/profile/edit`, `/settings`, `/items/:id/edit`. Unauthenticated users are redirected to `/login?redirect=<path>`. Logged-in users are blocked from `/login` and `/signup`.
 
 ## Agent skills
 
