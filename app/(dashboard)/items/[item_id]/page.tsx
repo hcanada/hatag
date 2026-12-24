@@ -5,6 +5,7 @@ import ItemActions from "@/components/items/item-actions";
 import SaveButton from "@/components/items/save-button";
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
+import SalamatCount from "@/components/profile/salamat-count";
 import ReportItemButton from "@/components/reports/report-item-button";
 import BackButton from "@/components/ui/back-button";
 import SafetyReminder from "@/components/ui/safety-reminder";
@@ -131,7 +132,11 @@ export default async function ItemPage({ params }: ItemPageProps) {
                   "max-lg:sticky max-lg:bottom-0 max-md:bottom-16 max-lg:z-30 max-lg:-mx-6 max-lg:border-t max-lg:border-border/60 max-lg:bg-background/95 max-lg:px-6 max-lg:py-3 max-lg:backdrop-blur-md",
               )}
             >
-              <ItemActions itemId={data.id} view={view} />
+              <ItemActions
+                itemId={data.id}
+                ownerName={data.profiles.first_name}
+                view={view}
+              />
             </div>
 
             <Link
@@ -153,6 +158,10 @@ export default async function ItemPage({ params }: ItemPageProps) {
                   <p className="text-xs text-muted-foreground">
                     Member since {formatMonthYear(data.profiles.created_at)}
                   </p>
+                  <SalamatCount
+                    ownerId={data.user_id}
+                    className="mt-1 text-xs"
+                  />
                 </div>
               </div>
             </Link>

@@ -24,9 +24,17 @@ import { getDateFromNow } from "@/lib/date";
 import { categoryLabel } from "@/lib/items/item-fields";
 import BackButton from "@/components/ui/back-button";
 import MarkClaimButton from "@/components/claimrequest/markclaim-button";
-import type { ClaimStatus } from "@/components/types/item";
+import type {
+  Claim,
+  ClaimStatus,
+  Item,
+  Profile,
+} from "@/components/types/item";
+import { groupClaims } from "@/lib/claims/group-claims";
 
 export const metadata: Metadata = { title: "Claims on my items" };
+
+type ReceivedClaim = Claim & { profiles: Profile };
 
 type ClaimTab = {
   status: ClaimStatus;
@@ -114,7 +122,7 @@ export default async function Request({
     .select("*,items!inner (*),profiles!inner(*)")
     .eq("items.user_id", user.id)
     .eq("status", status)
-    .order("created_at", { ascending: false });
+    .overrideTypes<ReceivedClaim[], { merge: false }>();
   if (error) console.error("Loading the Claims failed", error);
 
   return (
@@ -166,95 +174,108 @@ export default async function Request({
         )}
 
         {data && (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-10">
-            {data.map((claim) => {
-              return (
-                <div
-                  key={claim.id}
-                  className="bg-card rounded-lg overflow-hidden shadow-sm flex flex-col"
-                >
-                  <Link
-                    href={`/items/${claim.items.id}`}
-                    className="flex flex-col group"
-                  >
-                    <div className="relative h-60 w-full overflow-hidden bg-secondary/60">
-                      {claim.items.deleted_at ? (
-                        // A Deleted Item's images are removed from Storage.
-                        <div className="h-full flex items-center justify-center bg-secondary/40 text-sm text-muted-foreground">
-                          Item deleted
-                        </div>
-                      ) : (
-                        <Image
-                          src={claim.items.images[0]}
-                          alt={claim.items.title}
-                          fill
-                          sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                        />
-                      )}
-                      <StatusBadge
-                        status={claim.status}
-                        className="absolute top-3 left-3"
-                      />
-                      <span className="absolute top-3 right-3 flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-medium backdrop-blur-md bg-background/80 text-foreground border border-border/40 capitalize">
-                        {categoryLabel(claim.items.category)}
-                      </span>
-                    </div>
-                    <div className="p-5 flex flex-col gap-2">
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground capitalize">
-                        Claim from {claim.profiles.first_name}{" "}
-                        {claim.profiles.last_name}
-                      </p>
-                      <h3 className="font-serif text-xl leading-tight">
-                        {claim.items.title}
-                      </h3>
-                      <div className="flex items-center justify-between pt-3 mt-2 border-t border-border/60 text-xs text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin size={12} /> {claim.items.barangay},{" "}
-                          {claim.items.city}
-                        </span>
-                        <span>{getDateFromNow(claim.items.created_at)}</span>
-                      </div>
-                    </div>
-                  </Link>
-                  <div className="px-5 pb-5 space-y-2">
-                    {claim.status === "approved" && (
-                      <p className="pb-1 text-sm text-muted-foreground">
-                        Message them to agree on when and where to meet. After
-                        the hand-over, mark the item as claimed.
-                      </p>
-                    )}
-                    <MessageButton
-                      isNextStep={claim.status === "approved"}
-                      username={claim.profiles.username}
-                      itemId={
-                        claim.items.deleted_at ? undefined : claim.items.id
-                      }
-                      className="w-full"
-                    />
-                    {claim.status === "pending" && (
-                      <ApproveRejectButton data={claim} />
-                    )}
-                    {claim.status === "approved" && (
-                      <MarkClaimButton data={claim} />
-                    )}
-                    {claim.status === "completed" && (
-                      <div className="py-3 px-4 rounded-lg bg-primary/8 border border-primary/20 text-center">
-                        <p className="font-serif text-base text-primary">
-                          Passed along successfully
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          This item has found a new home.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ul className="mt-10 space-y-8">
+            {groupClaims(data).map(({ itemId, claims }) => (
+              <li
+                key={itemId}
+                className="bg-card rounded-lg overflow-hidden shadow-sm md:grid md:grid-cols-[16rem_1fr] lg:grid-cols-[20rem_1fr]"
+              >
+                <ClaimedItem item={claims[0].items} />
+                <ul className="divide-y divide-border/60 border-t border-border/60 md:border-t-0 md:border-l">
+                  {claims.map((claim) => (
+                    <ClaimRow key={claim.id} claim={claim} />
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
         )}
       </Wrapper>
     </main>
+  );
+}
+
+function ClaimedItem({ item }: { item: Item }) {
+  return (
+    <Link href={`/items/${item.id}`} className="block group">
+      <div className="relative h-52 w-full overflow-hidden bg-secondary/60">
+        {item.deleted_at ? (
+          // A Deleted Item's images are removed from Storage.
+          <div className="h-full flex items-center justify-center bg-secondary/40 text-sm text-muted-foreground">
+            Item deleted
+          </div>
+        ) : (
+          <Image
+            src={item.images[0]}
+            alt={item.title}
+            fill
+            sizes="(min-width: 1024px) 20rem, (min-width: 768px) 16rem, 100vw"
+            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+          />
+        )}
+        <span className="absolute top-3 right-3 flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-medium backdrop-blur-md bg-background/80 text-foreground border border-border/40 capitalize">
+          {categoryLabel(item.category)}
+        </span>
+      </div>
+      <div className="p-5 space-y-2">
+        <h2 className="font-serif text-xl leading-tight break-words">
+          {item.title}
+        </h2>
+        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+          <MapPin size={12} /> {item.barangay}, {item.city}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
+function ClaimRow({ claim }: { claim: ReceivedClaim }) {
+  const { first_name, last_name, username } = claim.profiles;
+  return (
+    <li className="p-5 space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Link
+            href={`/u/${username}`}
+            className="font-serif text-lg capitalize break-words hover:underline underline-offset-4"
+          >
+            {first_name} {last_name}
+          </Link>
+          <p className="text-xs text-muted-foreground">
+            Claim sent {getDateFromNow(claim.created_at)}
+          </p>
+        </div>
+        <StatusBadge status={claim.status} className="shrink-0" />
+      </div>
+      {claim.note && (
+        <blockquote className="border-l-2 border-primary/40 pl-4 text-sm">
+          <p className="whitespace-pre-line break-words">{claim.note}</p>
+          {claim.note_edited_at && (
+            <p className="mt-1 text-xs text-muted-foreground">Edited</p>
+          )}
+        </blockquote>
+      )}
+      {claim.status === "approved" && (
+        <p className="text-sm text-muted-foreground">
+          Message them to agree on when and where to meet. After the hand-over,
+          mark the item as claimed.
+        </p>
+      )}
+      {claim.status === "completed" && (
+        <p className="text-sm text-primary">
+          Passed along successfully. This item has found a new home.
+        </p>
+      )}
+      <div className="space-y-2 max-w-md">
+        {claim.status === "pending" && <ApproveRejectButton data={claim} />}
+        <MessageButton
+          isNextStep={claim.status === "approved"}
+          username={username}
+          itemId={claim.items.deleted_at ? undefined : claim.items.id}
+          className="w-full"
+        />
+        {claim.status === "approved" && <MarkClaimButton data={claim} />}
+      </div>
+    </li>
   );
 }

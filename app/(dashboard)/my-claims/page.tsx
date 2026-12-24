@@ -1,4 +1,6 @@
 import MessageButton from "@/components/chats/message-button";
+import { OwnNote } from "@/components/claimrequest/claim-note";
+import SalamatButton from "@/components/claimrequest/salamat-button";
 import WithdrawButton from "@/components/claimrequest/withdraw-button";
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
@@ -71,30 +73,49 @@ export default async function MyClaims() {
                 {claim.item_deleted ? (
                   <ClaimCard claim={claim} />
                 ) : (
-                  <Link href={`/items/${claim.item_id}`} className="block group">
+                  <Link
+                    href={`/items/${claim.item_id}`}
+                    className="block group"
+                  >
                     <ClaimCard claim={claim} />
                   </Link>
                 )}
-                {!claim.item_deleted && (
+                {(!claim.item_deleted || claim.note) && (
                   <div className="px-5 pb-5 mt-auto space-y-2">
-                    {claim.status === "approved" && (
-                      <p className="pb-1 text-sm text-muted-foreground">
-                        It is reserved for you. Message the owner to agree on
-                        when and where to meet.
-                      </p>
-                    )}
-                    <MessageButton
-                      isNextStep={claim.status === "approved"}
-                      username={claim.owner_username}
-                      itemId={claim.item_id}
-                      className="w-full"
+                    <OwnNote
+                      claimId={claim.id}
+                      note={claim.note}
+                      canEdit={claim.status === "pending"}
                     />
-                    {(claim.status === "pending" ||
-                      claim.status === "approved") && (
-                      <WithdrawButton
-                        claimId={claim.id}
-                        isReserved={claim.status === "approved"}
-                      />
+                    {!claim.item_deleted && (
+                      <>
+                        {claim.status === "approved" && (
+                          <p className="pb-1 text-sm text-muted-foreground">
+                            It is reserved for you. Message the owner to agree
+                            on when and where to meet.
+                          </p>
+                        )}
+                        <MessageButton
+                          isNextStep={claim.status === "approved"}
+                          username={claim.owner_username}
+                          itemId={claim.item_id}
+                          className="w-full"
+                        />
+                        {(claim.status === "pending" ||
+                          claim.status === "approved") && (
+                          <WithdrawButton
+                            claimId={claim.id}
+                            isReserved={claim.status === "approved"}
+                          />
+                        )}
+                        {claim.status === "completed" && (
+                          <SalamatButton
+                            claimId={claim.id}
+                            ownerName={claim.owner_first_name ?? "the owner"}
+                            saidSalamat={claim.said_salamat}
+                          />
+                        )}
+                      </>
                     )}
                   </div>
                 )}

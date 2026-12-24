@@ -1,5 +1,7 @@
 "use client";
 import DialogAuth from "@/components/auth/dialog-auth-form";
+import { OwnNote, SendClaim } from "@/components/claimrequest/claim-note";
+import SalamatButton from "@/components/claimrequest/salamat-button";
 import WithdrawButton from "@/components/claimrequest/withdraw-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,10 +21,19 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-type ItemActionsProps = { itemId: number; view: ItemView };
+type ItemActionsProps = {
+  itemId: number;
+  /** The first name of its Owner. */
+  ownerName: string;
+  view: ItemView;
+};
 
 /** What the viewer can do with an Item, or why they cannot do anything. */
-export default function ItemActions({ itemId, view }: ItemActionsProps) {
+export default function ItemActions({
+  itemId,
+  ownerName,
+  view,
+}: ItemActionsProps) {
   switch (view.state) {
     case "owner-available":
       return (
@@ -82,6 +93,7 @@ export default function ItemActions({ itemId, view }: ItemActionsProps) {
           <Notice tone="good" title="Claim sent">
             The owner will review your claim.
           </Notice>
+          <OwnNote claimId={view.claimId} note={view.note} canEdit />
           <WithdrawButton claimId={view.claimId} isReserved={false} />
         </div>
       );
@@ -102,9 +114,16 @@ export default function ItemActions({ itemId, view }: ItemActionsProps) {
       );
     case "received":
       return (
-        <Notice tone="good" title="You received this item">
-          Enjoy your new find.
-        </Notice>
+        <div className="space-y-3">
+          <Notice tone="good" title="You received this item">
+            Enjoy your new find.
+          </Notice>
+          <SalamatButton
+            claimId={view.claimId}
+            ownerName={ownerName}
+            saidSalamat={view.saidSalamat}
+          />
+        </div>
       );
     case "claimed-by-other":
       return <Notice tone="quiet" title="This item has found its home" />;
@@ -149,31 +168,6 @@ function LogInToClaim() {
       </Button>
       <DialogAuth open={open} setOpen={setOpen} reason="claim" />
     </>
-  );
-}
-
-function SendClaim({ itemId }: { itemId: number }) {
-  const router = useRouter();
-  // Until the page shows the result.
-  const [isPending, startTransition] = useTransition();
-
-  const handleClaim = () =>
-    startTransition(async () => {
-      const result = await send("POST", "/api/claims", { item_id: itemId });
-      if (!result.ok) toast.error(result.error, { duration: 5000 });
-      // Shows the new state, also when someone else was faster.
-      startTransition(() => router.refresh());
-    });
-
-  return (
-    <Button
-      onClick={handleClaim}
-      disabled={isPending}
-      size="lg"
-      className="w-full"
-    >
-      {isPending ? "Sending..." : "Claim this item"}
-    </Button>
   );
 }
 

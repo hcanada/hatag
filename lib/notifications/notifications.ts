@@ -27,7 +27,7 @@ export async function loadNotifications(
     supabase
       .from("notifications")
       .select(
-        "id,type,item_title,read_at,created_at,claims(status,item_id,profiles(first_name,last_name),items(id))",
+        "id,type,item_title,read_at,created_at,claims(status,item_id,profiles(first_name,last_name),items(id,profiles(first_name)))",
       )
       .eq("user_id", userId)
       .order("id", { ascending: false })
@@ -189,5 +189,31 @@ export function describeNotification(
         parts: [title, { text: " is available again" }],
         href: itemPage,
       };
+    case "item_received":
+      return {
+        parts: [
+          { text: "You received " },
+          title,
+          {
+            text: `. Say salamat to ${claim.items?.profiles.first_name ?? "its owner"}?`,
+          },
+        ],
+        href: itemPage,
+      };
+    case "salamat_received": {
+      const { first_name, last_name } = claim.profiles;
+      return {
+        parts: [
+          { text: `${first_name} ${last_name}`, strong: true },
+          { text: " said salamat for your " },
+          title,
+        ],
+        href: "/profile",
+      };
+    }
+    default:
+      // The database can be ahead of the version that is open in the browser.
+      console.error("Unknown notification", type satisfies never);
+      return { parts: [title, { text: " has news" }], href: itemPage };
   }
 }

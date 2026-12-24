@@ -8,14 +8,16 @@ export type ClaimNotificationType =
   | "reservation_withdrawn"
   | "item_deleted"
   | "item_available_again"
-  | "item_taken_down";
+  | "item_taken_down"
+  | "item_received"
+  | "salamat_received";
 
 export interface NotificationClaim {
   status: ClaimStatus;
   item_id: number;
   profiles: { first_name: string; last_name: string };
   /** Null when the reader may not see the Item: a Claimant, once it is Deleted. */
-  items: { id: number } | null;
+  items: { id: number; profiles: { first_name: string } } | null;
 }
 
 export type Notification = {
