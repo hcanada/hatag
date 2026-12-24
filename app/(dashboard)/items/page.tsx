@@ -2,11 +2,11 @@ import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
 import { createClient } from "@/lib/supabase/server";
 import ItemsList from "@/components/items/items-list";
-import { Item } from "@/components/types/item";
 import { ItemsFilter } from "@/components/items/item-filter";
 import PageLinks from "@/components/items/page-links";
 import { SearchParams } from "@/components/types/search-params";
 import { parseId } from "@/lib/api/user-route";
+import { browseItems } from "@/lib/items/browse-items";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Browse free items" };
@@ -20,35 +20,14 @@ export default async function Items({
   searchParams: SearchParams;
 }) {
   const { page: rawPage, ...filters } = await searchParams;
-  const { q, category, province, city } = filters;
   const page = parseId(rawPage ?? "") ?? 1;
-  const start = (page - 1) * PAGE_SIZE;
-  const supabase = await createClient();
-
-  let query = supabase
-    .from("items")
-    .select("*,profiles(*)")
-    .is("deleted_at", null)
-    .eq("status", "available")
-    .order("id", { ascending: false })
+  const items = await browseItems(
+    await createClient(),
+    filters,
+    (page - 1) * PAGE_SIZE,
     // One extra shows whether there is a next page.
-    .range(start, start + PAGE_SIZE);
-
-  if (q) {
-    query = query.ilike("title", `%${q}%`);
-  }
-  if (category) {
-    query = query.eq("category", category);
-  }
-  // Place codes. A city is always inside the chosen province.
-  if (city) {
-    query = query.eq("city_code", city);
-  } else if (province) {
-    query = query.eq("province_code", province);
-  }
-
-  const { data, error } = await query;
-  if (error) console.error("Loading the Items failed", error);
+    PAGE_SIZE + 1,
+  );
 
   return (
     <main>
@@ -69,19 +48,19 @@ export default async function Items({
           <ItemsFilter key={JSON.stringify(filters)} />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pb-10">
-          {error ? (
-            <LoadError />
-          ) : (
+          {items ? (
             <ItemsList
-              data={(data as Item[]).slice(0, PAGE_SIZE)}
+              data={items.slice(0, PAGE_SIZE)}
               isFiltered={Object.values(filters).some(Boolean)}
             />
+          ) : (
+            <LoadError />
           )}
         </div>
-        {data && (
+        {items && (
           <PageLinks
             page={page}
-            hasNext={data.length > PAGE_SIZE}
+            hasNext={items.length > PAGE_SIZE}
             filters={filters}
           />
         )}
