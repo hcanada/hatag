@@ -66,7 +66,7 @@ insert into public.claims (id, item_id, user_id, status) overriding system value
 
 select ok(not has_function_privilege('anon', f, 'execute'), 'anon cannot call ' || f)
 from unnest(array[
-  'public.send_claim(bigint)', 'public.approve_claim(bigint)', 'public.reject_claim(bigint)',
+  'public.send_claim(bigint, text)', 'public.approve_claim(bigint)', 'public.reject_claim(bigint)',
   'public.mark_item_claimed(bigint)', 'public.cancel_reservation(bigint)', 'public.delete_item(bigint)',
   'public.withdraw_claim(bigint)'
 ]) f;

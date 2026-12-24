@@ -6,7 +6,9 @@ import {
   countWaitingClaims,
   deleteItem,
   markItemClaimed,
+  editNote,
   rejectClaim,
+  saySalamat,
   sendClaim,
   withdrawClaim,
 } from "./claims";
@@ -53,12 +55,13 @@ describe("countWaitingClaims", () => {
 
 describe("status changes", () => {
   it.each([
-    [sendClaim, "send_claim", { p_item_id: 7 }],
+    [sendClaim, "send_claim", { p_item_id: 7, p_note: null }],
     [approveClaim, "approve_claim", { p_claim_id: 7 }],
     [rejectClaim, "reject_claim", { p_claim_id: 7 }],
     [markItemClaimed, "mark_item_claimed", { p_claim_id: 7 }],
     [cancelReservation, "cancel_reservation", { p_claim_id: 7 }],
     [withdrawClaim, "withdraw_claim", { p_claim_id: 7 }],
+    [saySalamat, "say_salamat", { p_claim_id: 7 }],
     [deleteItem, "delete_item", { p_item_id: 7 }],
   ])("%o calls %s", async (change, fn, args) => {
     const { rpc, client } = fakeSupabase();
@@ -110,5 +113,35 @@ describe("status changes", () => {
       error: "Something went wrong",
     });
     expect(log).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Notes", () => {
+  it("go with a new Claim", async () => {
+    const { rpc, client } = fakeSupabase();
+    await sendClaim(client, 7, "Saturday");
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("send_claim", {
+      p_item_id: 7,
+      p_note: "Saturday",
+    });
+  });
+
+  it("can be changed", async () => {
+    const { rpc, client } = fakeSupabase();
+    expect(await editNote(client, 7, "Sunday")).toEqual({ ok: true });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("edit_claim_note", {
+      p_claim_id: 7,
+      p_note: "Sunday",
+    });
+  });
+
+  it.each([
+    ["HG400", 400, "A note can have up to 300 characters"],
+    ["HG409", 409, "The owner has already decided, so the note can't change anymore"],
+    // They are not told about the Block.
+    ["HG423", 403, "You can't change this note"],
+  ])("explains %s", async (code, status, error) => {
+    const { client } = fakeSupabase(code);
+    expect(await editNote(client, 7, "x")).toEqual({ ok: false, status, error });
   });
 });

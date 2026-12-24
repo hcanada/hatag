@@ -45,8 +45,9 @@ export default function Privacy() {
             photo before it is uploaded.
           </li>
           <li>
-            <strong>What you do in Hatag:</strong> your claims and what happened
-            to them, your messages and which ones you have read, your
+            <strong>What you do in Hatag:</strong> your claims, the notes you
+            write on them and what happened to them, who you said salamat to,
+            the items you save, your messages and which ones you have read, your
             notifications, the people you block, and the reports you send.
           </li>
           <li>
@@ -58,7 +59,7 @@ export default function Privacy() {
         <p>
           Your name, email address and password are needed to create an account.
           Please do not put sensitive details, such as your health, religion or
-          ID numbers, in your bio, items or messages.
+          ID numbers, in your bio, items, notes or messages.
         </p>
       </LegalSection>
 
@@ -88,12 +89,13 @@ export default function Privacy() {
             <strong>Everyone, even without an account:</strong> your name,
             username, bio, the month you joined, and the items you post, with
             their photos, their province, city and barangay, and whether they
-            are still available. Search engines and other apps may keep copies
-            of public pages.
+            are still available. They also see how many people said salamat to
+            you, but not who. Search engines and other apps may keep copies of
+            public pages.
           </li>
           <li>
-            <strong>The owner of an item you claim:</strong> your name and your
-            claim. Nobody else can see who asked for an item or who got it,
+            <strong>The owner of an item you claim:</strong> your name, your
+            claim and your note, and whether you said salamat. Nobody else can see who asked for an item or who got it,
             except we who run Hatag.
           </li>
           <li>
@@ -102,7 +104,7 @@ export default function Privacy() {
           </li>
           <li>
             <strong>Only you, and we who run Hatag:</strong> your email address,
-            notifications and the people you block. We never tell anyone who
+            notifications, saved items and the people you block. We never tell anyone who
             reported them.
           </li>
         </ul>
@@ -158,10 +160,13 @@ export default function Privacy() {
             <strong>Messages:</strong> 6 months after they were sent.
           </li>
           <li>
+            <strong>Notes on claims:</strong> 30 days after the claim ended.
+          </li>
+          <li>
             <strong>Items you delete:</strong> nobody can open them anymore, and
             we remove their photos right away. The rest, with the claims on
             them, goes 30 days later. Until then, people who claimed the item
-            still see its title.
+            still see its title. A salamat you received for it still counts.
           </li>
           <li>
             <strong>Everything else in your account:</strong> until you delete
@@ -184,8 +189,9 @@ export default function Privacy() {
         <p>
           You can delete your account at any time in{" "}
           <Link href="/settings">Settings</Link>. It happens right away and
-          cannot be undone. It removes your profile, items, photos, claims and
-          notifications.
+          cannot be undone. It removes your profile, items, photos, claims, notes,
+          saved items and notifications, and every salamat you gave or
+          received.
         </p>
         <p>
           People you chatted with keep the messages, under the name “Deleted

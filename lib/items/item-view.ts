@@ -10,10 +10,10 @@ export type ItemView =
   | { state: "anonymous" }
   /** Includes people whose earlier Claims on it have ended. */
   | { state: "can-claim" }
-  | { state: "claim-pending"; claimId: number }
+  | { state: "claim-pending"; claimId: number; note: string | null }
   | { state: "reserved-for-you"; claimId: number }
   | { state: "reserved-for-other" }
-  | { state: "received" }
+  | { state: "received"; claimId: number; saidSalamat: boolean }
   | { state: "claimed-by-other" };
 
 type ViewedItem = Pick<Item, "id" | "user_id" | "status">;
@@ -25,7 +25,14 @@ type KnownClaims = {
    * The viewer's own Claim that goes with the Item's status, as in OWN_CLAIM.
    * They have one at most. Without it, the Item is not for them.
    */
-  ownId?: number | null;
+  own?: OwnClaim | null;
+};
+
+type OwnClaim = {
+  id: number;
+  note: string | null;
+  /** Only for an Item they received. */
+  saidSalamat?: boolean;
 };
 
 /** The status of the Claim that is still in play for an Item's status. */
@@ -38,7 +45,7 @@ const OWN_CLAIM: Record<ItemStatus, ClaimStatus> = {
 export function getItemView(
   item: ViewedItem,
   viewerId: string | null,
-  { pending = 0, ownId = null }: KnownClaims = {},
+  { pending = 0, own = null }: KnownClaims = {},
 ): ItemView {
   if (item.user_id === viewerId) {
     return item.status === "available"
@@ -48,16 +55,22 @@ export function getItemView(
 
   switch (item.status) {
     case "reserved":
-      return ownId === null
+      return own === null
         ? { state: "reserved-for-other" }
-        : { state: "reserved-for-you", claimId: ownId };
+        : { state: "reserved-for-you", claimId: own.id };
     case "claimed":
-      return { state: ownId === null ? "claimed-by-other" : "received" };
+      return own === null
+        ? { state: "claimed-by-other" }
+        : {
+            state: "received",
+            claimId: own.id,
+            saidSalamat: own.saidSalamat ?? false,
+          };
     case "available":
       if (viewerId === null) return { state: "anonymous" };
-      return ownId === null
+      return own === null
         ? { state: "can-claim" }
-        : { state: "claim-pending", claimId: ownId };
+        : { state: "claim-pending", claimId: own.id, note: own.note };
   }
 }
 
@@ -84,12 +97,25 @@ export async function loadItemView(
 
   const { data, error } = await supabase
     .from("claims")
-    .select("id")
+    .select("id,note")
     .eq("item_id", item.id)
     // RLS hides other people's Claims too, but do not depend on it.
     .eq("user_id", viewerId)
     .eq("status", OWN_CLAIM[item.status])
     .maybeSingle();
   if (error) console.error("Loading the viewer's Claim failed", error);
-  return getItemView(item, viewerId, { ownId: data?.id ?? null });
+  if (!data || item.status !== "claimed") {
+    return getItemView(item, viewerId, { own: data });
+  }
+
+  const salamat = await supabase
+    .from("salamats")
+    .select("id")
+    .eq("item_id", item.id)
+    .eq("giver_id", viewerId)
+    .maybeSingle();
+  if (salamat.error) console.error("Loading the Salamat failed", salamat.error);
+  return getItemView(item, viewerId, {
+    own: { ...data, saidSalamat: salamat.data !== null },
+  });
 }

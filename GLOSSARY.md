@@ -36,6 +36,10 @@ _Avoid_: using "claimed" to mean "someone has submitted a Claim"
 An Item that was removed, by its Owner or by being Taken down. It is hidden and accepts no Claims. An Owner can delete an Item in any state.
 _Avoid_: removed, archived
 
+**Saved item**:
+An Item that a user keeps in a private list for later. Saving is not claiming, and its Owner never knows.
+_Avoid_: favorite, like, wishlist, bookmark
+
 **Reservation**:
 The period after an Owner approves one Claim, while the Owner and that Claimant arrange the pickup or meetup outside the platform. It ends when the Item is Claimed, the Owner cancels the Reservation or the Claimant withdraws the Claim.
 _Avoid_: booking, hold
@@ -67,6 +71,16 @@ _Avoid_: rejected
 **Withdrawn**:
 A Pending or Approved Claim that its Claimant took back. Withdrawing an Approved Claim ends the Reservation and makes the Item Available again.
 _Avoid_: cancelled, retracted
+
+**Note**:
+What a Claimant may write to the Owner with their Claim, such as when they can pick the Item up. They can edit it while the Claim is Pending.
+_Avoid_: message, comment, reason
+
+## Thanks
+
+**Salamat**:
+The thanks of a Claimant who received an Item to its Owner, once for each Item. It says that they were happy, not that the Owner is safe to meet.
+_Avoid_: kudos, rating, review, trust
 
 ## Notifications
 

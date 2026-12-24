@@ -21,7 +21,7 @@ function notification(
       status: "pending",
       item_id: 7,
       profiles: { first_name: "Ana", last_name: "Cruz" },
-      items: { id: 7 },
+      items: { id: 7, profiles: { first_name: "Maria" } },
       ...claim,
     },
   };
@@ -42,6 +42,8 @@ describe("describeNotification", () => {
     ["item_deleted", "Wooden Chair was removed by its owner", "/my-claims"],
     ["item_taken_down", "Wooden Chair was taken down by Hatag", "/my-claims"],
     ["item_available_again", "Wooden Chair is available again", "/items/7"],
+    ["item_received", "You received Wooden Chair. Say salamat to Maria?", "/items/7"],
+    ["salamat_received", "Ana Cruz said salamat for your Wooden Chair", "/profile"],
   ] as const)("words %s", (type, text, href) => {
     expect(read(notification(type))).toEqual([text, href]);
   });
@@ -55,6 +57,22 @@ describe("describeNotification", () => {
     expect(
       read({ id, item_title, read_at, created_at, type, claims: null }),
     ).toEqual([text, href]);
+  });
+
+  it("does not name the Owner of an Item that was Deleted since", () => {
+    expect(read(notification("item_received", { items: null }))).toEqual([
+      "You received Wooden Chair. Say salamat to its owner?",
+      "/my-claims",
+    ]);
+  });
+
+  it("still says something about a type it does not know", () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const newer = "item_flew_away" as ClaimNotificationType;
+    expect(read(notification(newer))).toEqual([
+      "Wooden Chair has news",
+      "/items/7",
+    ]);
   });
 
   it("opens the tab that a received Claim is on now", () => {

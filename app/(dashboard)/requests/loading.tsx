@@ -13,24 +13,23 @@ export default function Loading() {
 
         <Skeleton className="h-10 w-full rounded-lg mt-8" />
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-10">
-          {[1, 2, 3].map((i) => (
+        <div className="mt-10 space-y-8">
+          {[1, 2].map((i) => (
             <div
               key={i}
-              className="bg-card rounded-lg overflow-hidden shadow-sm"
+              className="bg-card rounded-lg overflow-hidden shadow-sm md:grid md:grid-cols-[16rem_1fr] lg:grid-cols-[20rem_1fr]"
             >
-              <Skeleton className="h-60 w-full" />
-              <div className="p-5 space-y-3">
-                <Skeleton className="h-3 w-32" />
-                <Skeleton className="h-6 w-3/4" />
-                <div className="flex justify-between pt-3 border-t border-border/60">
+              <div>
+                <Skeleton className="h-52 w-full rounded-none" />
+                <div className="p-5 space-y-3">
+                  <Skeleton className="h-6 w-3/4" />
                   <Skeleton className="h-3 w-24" />
-                  <Skeleton className="h-3 w-16" />
                 </div>
-                <div className="flex gap-3 pt-2">
-                  <Skeleton className="h-10 flex-1 rounded-md" />
-                  <Skeleton className="h-10 flex-1 rounded-md" />
-                </div>
+              </div>
+              <div className="p-5 space-y-4">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-10 w-full max-w-md" />
               </div>
             </div>
           ))}

@@ -10,6 +10,7 @@ const item = (status: ItemStatus) => ({
 });
 
 describe("getItemView", () => {
+  const own = { id: 5, note: "Saturday" };
   it.each([
     ["owner", item("available"), { pending: 2 }, { state: "owner-available", pendingClaims: 2 }],
     ["owner", item("reserved"), {}, { state: "owner-reserved" }],
@@ -18,10 +19,11 @@ describe("getItemView", () => {
     [null, item("reserved"), {}, { state: "reserved-for-other" }],
     [null, item("claimed"), {}, { state: "claimed-by-other" }],
     ["ana", item("available"), {}, { state: "can-claim" }],
-    ["ana", item("available"), { ownId: 5 }, { state: "claim-pending", claimId: 5 }],
-    ["ana", item("reserved"), { ownId: 5 }, { state: "reserved-for-you", claimId: 5 }],
+    ["ana", item("available"), { own }, { state: "claim-pending", claimId: 5, note: "Saturday" }],
+    ["ana", item("reserved"), { own }, { state: "reserved-for-you", claimId: 5 }],
     ["ana", item("reserved"), {}, { state: "reserved-for-other" }],
-    ["ana", item("claimed"), { ownId: 5 }, { state: "received" }],
+    ["ana", item("claimed"), { own }, { state: "received", claimId: 5, saidSalamat: false }],
+    ["ana", item("claimed"), { own: { ...own, saidSalamat: true } }, { state: "received", claimId: 5, saidSalamat: true }],
     ["ana", item("claimed"), {}, { state: "claimed-by-other" }],
   ])("for %s, an Item %o with Claims %o", (viewer, viewed, claims, view) => {
     expect(getItemView(viewed, viewer, claims)).toEqual(view);
@@ -30,7 +32,8 @@ describe("getItemView", () => {
 
 describe("loadItemView", () => {
   // Returns matching rows, like the database would without RLS.
-  function fakeClaims(rows: Record<string, unknown>[]) {
+  type Row = Record<string, unknown>;
+  function fakeClaims(rows: Row[], salamats: Row[] = []) {
     const query = (found: typeof rows) => ({
       eq: (key: string, value: unknown) =>
         query(found.filter((row) => row[key] === value)),
@@ -41,11 +44,13 @@ describe("loadItemView", () => {
       then: (done: (result: object) => void) =>
         done({ count: found.length, error: null }),
     });
-    const from = vi.fn(() => ({ select: () => query(rows) }));
+    const from = vi.fn((table: string) => ({
+      select: () => query(table === "claims" ? rows : salamats),
+    }));
     return { from, client: { from } as unknown as Pick<SupabaseClient, "from"> };
   }
   const claims = [
-    { id: 1, item_id: 7, user_id: "ana", status: "pending" },
+    { id: 1, item_id: 7, user_id: "ana", status: "pending", note: "Saturday" },
     { id: 2, item_id: 7, user_id: "ben", status: "pending" },
     { id: 3, item_id: 7, user_id: "cy", status: "rejected" },
     { id: 4, item_id: 7, user_id: "cy", status: "withdrawn" },
@@ -54,7 +59,7 @@ describe("loadItemView", () => {
 
   it.each([
     ["owner", { state: "owner-available", pendingClaims: 2 }],
-    ["ana", { state: "claim-pending", claimId: 1 }],
+    ["ana", { state: "claim-pending", claimId: 1, note: "Saturday" }],
     ["cy", { state: "can-claim" }],
   ])("finds only the Claims %s may know about", async (viewer, view) => {
     const { client } = fakeClaims(claims);
@@ -73,7 +78,7 @@ describe("loadItemView", () => {
   });
 
   it.each([
-    ["ana", { state: "received" }],
+    ["ana", { state: "received", claimId: 1, saidSalamat: false }],
     ["ben", { state: "claimed-by-other" }],
   ])("knows from the Completed Claim whether %s has it", async (viewer, view) => {
     const { client } = fakeClaims([
@@ -81,6 +86,21 @@ describe("loadItemView", () => {
       { id: 2, item_id: 7, user_id: "ben", status: "rejected" },
     ]);
     expect(await loadItemView(client, item("claimed"), viewer)).toEqual(view);
+  });
+
+  it.each([
+    ["ana", true],
+    ["ben", false],
+  ])("knows whether they said salamat, when %s did", async (giver_id, said) => {
+    const { client } = fakeClaims(
+      [{ id: 1, item_id: 7, user_id: "ana", status: "completed" }],
+      [{ id: 9, item_id: 7, giver_id }],
+    );
+    expect(await loadItemView(client, item("claimed"), "ana")).toEqual({
+      state: "received",
+      claimId: 1,
+      saidSalamat: said,
+    });
   });
 
   it("does not look at Claims for a visitor, or for the Owner once it is taken", async () => {

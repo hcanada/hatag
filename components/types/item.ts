@@ -25,6 +25,9 @@ export interface Claim {
   item_id: number;
   user_id: string;
   status: ClaimStatus;
+  /** What the Claimant wrote to the Owner. */
+  note: string | null;
+  note_edited_at: string | null;
   created_at: string;
   items: Item;
 }
@@ -34,14 +37,17 @@ export interface MyClaim {
   id: number;
   status: ClaimStatus;
   created_at: string;
+  note: string | null;
   item_id: number;
   item_title: string;
+  said_salamat: boolean;
   item_deleted: boolean;
   /** Null, like the fields below, when the Item is Deleted. */
   item_image: string | null;
   item_city: string | null;
   item_barangay: string | null;
   owner_username: string | null;
+  owner_first_name: string | null;
 }
 
 export interface Item {

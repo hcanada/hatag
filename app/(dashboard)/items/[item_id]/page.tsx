@@ -2,8 +2,10 @@ import MessageButton from "@/components/chats/message-button";
 import CarouselPhoto from "@/components/items/carousel-items";
 import ShareButton from "@/components/items/share-button";
 import ItemActions from "@/components/items/item-actions";
+import SaveButton from "@/components/items/save-button";
 import LoadError from "@/components/layout/load-error";
 import Wrapper from "@/components/layout/Wrapper";
+import SalamatCount from "@/components/profile/salamat-count";
 import ReportItemButton from "@/components/reports/report-item-button";
 import BackButton from "@/components/ui/back-button";
 import SafetyReminder from "@/components/ui/safety-reminder";
@@ -14,6 +16,7 @@ import { categoryLabel } from "@/lib/items/item-fields";
 import { itemPreview } from "@/lib/items/item-preview";
 import { loadItemView } from "@/lib/items/item-view";
 import { loadItem } from "@/lib/items/load-item";
+import { loadSavedIds } from "@/lib/items/saved-items";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { MapPin, Calendar } from "lucide-react";
@@ -60,7 +63,10 @@ export default async function ItemPage({ params }: ItemPageProps) {
   const data = loaded.item;
   const user = await getCurrentUser();
   const supabase = await createClient();
-  const view = await loadItemView(supabase, data, user?.id ?? null);
+  const [view, saved] = await Promise.all([
+    loadItemView(supabase, data, user?.id ?? null),
+    user ? loadSavedIds(supabase, user.id, [data.id]) : new Set<number>(),
+  ]);
 
   return (
     <main>
@@ -69,8 +75,17 @@ export default async function ItemPage({ params }: ItemPageProps) {
           <BackButton fallback="/items" />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-          <div className="lg:col-span-7 h-72 sm:h-96 lg:h-[36rem]">
+          <div className="relative lg:col-span-7 h-72 sm:h-96 lg:h-[36rem]">
             <CarouselPhoto images={data.images} title={data.title} />
+            {user?.id !== data.user_id && (
+              <SaveButton
+                itemId={data.id}
+                title={data.title}
+                isSaved={saved.has(data.id)}
+                isLoggedIn={user !== null}
+                className="right-3 top-3"
+              />
+            )}
           </div>
 
           <div className="lg:col-span-5 flex flex-col">
@@ -117,7 +132,11 @@ export default async function ItemPage({ params }: ItemPageProps) {
                   "max-lg:sticky max-lg:bottom-0 max-md:bottom-16 max-lg:z-30 max-lg:-mx-6 max-lg:border-t max-lg:border-border/60 max-lg:bg-background/95 max-lg:px-6 max-lg:py-3 max-lg:backdrop-blur-md",
               )}
             >
-              <ItemActions itemId={data.id} view={view} />
+              <ItemActions
+                itemId={data.id}
+                ownerName={data.profiles.first_name}
+                view={view}
+              />
             </div>
 
             <Link
@@ -139,6 +158,10 @@ export default async function ItemPage({ params }: ItemPageProps) {
                   <p className="text-xs text-muted-foreground">
                     Member since {formatMonthYear(data.profiles.created_at)}
                   </p>
+                  <SalamatCount
+                    ownerId={data.user_id}
+                    className="mt-1 text-xs"
+                  />
                 </div>
               </div>
             </Link>

@@ -13,16 +13,16 @@ with new_items as (
     ('10000000-0000-0000-0000-000000000001', 'Desk fan', 'Works well on all three speeds.', 'electronics', '{/pfp.jpeg}', 'Quezon City', 'Commonwealth', 'claimed')
   returning id, title
 )
-insert into public.claims (item_id, user_id, status)
-select new_items.id, c.user_id::uuid, c.status
+insert into public.claims (item_id, user_id, status, note)
+select new_items.id, c.user_id::uuid, c.status, c.note
 from new_items
 join (values
-  ('Wooden chair', '10000000-0000-0000-0000-000000000002', 'pending'),
-  ('Wooden chair', '10000000-0000-0000-0000-000000000003', 'cancelled'),
-  ('Grade 4 textbooks', '10000000-0000-0000-0000-000000000002', 'approved'),
-  ('Grade 4 textbooks', '10000000-0000-0000-0000-000000000003', 'rejected'),
-  ('Desk fan', '10000000-0000-0000-0000-000000000003', 'completed')
-) as c (title, user_id, status) using (title);
+  ('Wooden chair', '10000000-0000-0000-0000-000000000002', 'pending', 'I can pick it up on Saturday.'),
+  ('Wooden chair', '10000000-0000-0000-0000-000000000003', 'cancelled', null),
+  ('Grade 4 textbooks', '10000000-0000-0000-0000-000000000002', 'approved', 'For my daughter.'),
+  ('Grade 4 textbooks', '10000000-0000-0000-0000-000000000003', 'rejected', null),
+  ('Desk fan', '10000000-0000-0000-0000-000000000003', 'completed', null)
+) as c (title, user_id, status, note) using (title);
 
 update public.items
 set province = 'Metro Manila', province_code = '1300000000', city_code = '1381300000', barangay_code = '1381300022'

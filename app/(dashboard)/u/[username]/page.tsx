@@ -1,4 +1,5 @@
 import MessageButton from "@/components/chats/message-button";
+import SalamatCount from "@/components/profile/salamat-count";
 import BackButton from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import ItemsList from "@/components/items/items-list";
@@ -106,6 +107,10 @@ export default async function PublicProfile({ params }: ProfilePageProps) {
             <p className="text-sm text-muted-foreground">
               Member since {formatMonthYear(profileData.created_at)}
             </p>
+            <SalamatCount
+              ownerId={profileData.id}
+              className="justify-center md:justify-start text-sm font-medium"
+            />
             {profileData.bio && (
               <p className="max-w-prose whitespace-pre-line break-words text-foreground/80">
                 {profileData.bio}

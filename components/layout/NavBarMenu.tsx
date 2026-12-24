@@ -15,6 +15,7 @@ import type { Profile } from "@/components/types/item";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   HandHeart,
+  Heart,
   Inbox,
   LogOut,
   Settings,
@@ -100,6 +101,11 @@ export default function NavBarMenu({
           <DropdownMenuItem asChild>
             <Link href="/my-claims">
               <HandHeart /> My claims
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/saved">
+              <Heart /> Saved
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
