@@ -14,7 +14,8 @@ describe("the place data", () => {
     for (const { code } of cities) {
       expect((await loadBarangays(code)).length, code).toBeGreaterThan(0);
     }
-  });
+    // It reads every place file, which takes a while on a busy computer.
+  }, 30_000);
 
   // The source data puts these under the wrong province.
   it.each([
