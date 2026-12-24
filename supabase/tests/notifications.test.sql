@@ -78,7 +78,7 @@ select public.cancel_reservation(9141);
 select is(test.sent(9004), 'ana: reservation_cancelled, ben: item_available_again',
   'cancelling tells the Claimant and whoever lost to them, not who was turned down directly');
 select public.mark_item_claimed(9151);
-select is(test.sent(9005), 'none', 'a hand-over tells nobody');
+select is(test.sent(9005), 'ana: item_received', 'a hand-over tells the Claimant');
 select public.delete_item(9006);
 select is(test.sent(9006), 'ana: item_deleted', 'deleting tells only Claimants with an open Claim');
 select public.delete_item(9007);
