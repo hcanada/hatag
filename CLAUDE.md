@@ -12,6 +12,8 @@ Community free-items platform built with Next.js 16 (App Router) + Supabase. Use
 - `npm test` — Vitest; tests sit next to the module as `*.test.ts`
 - `npm run test:db` — pgTAP tests in `supabase/tests/`, against the local database (needs Docker and `npx supabase db start`)
 
+GitHub runs all of these on every pull request and on `main` (`.github/workflows/tests.yml`). Merge only when they pass. The workflow has no secrets and never reaches dev or prod: keep it that way, because the repo is public.
+
 ## Tech Stack
 
 - **Framework:** Next.js 16 (App Router), React 19, TypeScript (strict)
@@ -154,6 +156,7 @@ middleware.ts       # Auth guards + /@username rewrite
 - RLS is enabled on all tables, but some policies are looser than the app's checks (see Item and Claim Flow). Server-side ownership checks are required, not optional.
 - Status changes use the SQL functions `send_claim`, `approve_claim`, `reject_claim`, `mark_item_claimed`, `cancel_reservation`, `withdraw_claim` and `delete_item`. Call them only through `lib/claims/claims.ts`, which maps their `HG4xx` error codes to HTTP responses.
 - Clients can write only the Item columns granted in `20261223000001_block_direct_status_writes.sql` and later migrations. A new Item column that the app writes needs its own `grant insert (...)` and `grant update (...)`.
+- In a policy, write `(select auth.uid())`, not `auth.uid()`, which runs again for every row. Give every foreign key an index.
 
 ### Environments
 

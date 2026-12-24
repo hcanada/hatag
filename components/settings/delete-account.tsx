@@ -59,6 +59,7 @@ function DeleteAccountForm({ email }: { email: string }) {
       // Only clears this browser: the account is gone already.
       await auth.signOut({ scope: "local" });
       // A full page load, so that nothing of the account stays on screen.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/");
     } catch {
       toast.error("Something went wrong. Check your connection and try again.");
